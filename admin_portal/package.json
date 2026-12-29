@@ -1,0 +1,11 @@
+{
+  "name": "part-timers-admin-portal",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "../frontend/node_modules/.bin/vite --config vite.config.ts --port 5174",
+    "build": "../frontend/node_modules/.bin/vite build --config vite.config.ts",
+    "preview": "../frontend/node_modules/.bin/vite preview --config vite.config.ts --port 5174"
+  }
+}
