@@ -64,7 +64,7 @@ export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <BrowserRouter>
+        <BrowserRouter basename={import.meta.env.BASE_URL}>
           <Suspense fallback={<RouteFallback />}>
             <Routes>
               {/* Default route lands on Customer Homepage */}
