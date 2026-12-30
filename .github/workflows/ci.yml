@@ -1,0 +1,40 @@
+name: Part-Timers CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt pytest httpx
+      - name: Run backend tests
+        run: python -m pytest backend/tests/test_workon.py -v
+
+  frontend-and-admin-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Type-check Customer & Worker App
+        working-directory: frontend
+        run: npx tsc --noEmit -p tsconfig.app.json
+      - name: Build Customer & Worker App
+        working-directory: frontend
+        run: npm run build
+      - name: Build Standalone Admin Portal
+        working-directory: admin_portal
+        run: ../frontend/node_modules/.bin/vite build --config vite.config.ts
