@@ -39,9 +39,11 @@ jobs:
           VITE_API_URL: ${{ vars.VITE_API_URL || 'http://localhost:8000' }}
         run: npm run build
 
-      - name: Add SPA 404 fallback
+      - name: Add SPA 404 fallback and .nojekyll
         working-directory: frontend
-        run: cp dist/index.html dist/404.html
+        run: |
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

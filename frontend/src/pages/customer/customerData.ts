@@ -18,6 +18,14 @@ export const HYDERABAD_LANDMARKS: Landmark[] = [
   { name: 'Begumpet Airport Road', area: 'Begumpet', lat: 17.4447, lng: 78.4664 },
 ];
 
+export function resolveAssetUrl(url?: string | null): string | undefined {
+  if (!url) return undefined;
+  if (/^https?:\/\//i.test(url) || url.startsWith('data:')) return url;
+  const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+  const clean = url.startsWith('/') ? url : `/${url}`;
+  return `${base}${clean}`;
+}
+
 export const FALLBACK_RESTAURANTS: Restaurant[] = [
   {
     id: 101,
@@ -38,6 +46,7 @@ export const FALLBACK_RESTAURANTS: Restaurant[] = [
     open_hours: '11:00 AM - 11:30 PM',
     tags: ['Biryani', 'Fast Delivery'],
     offer_text: '₹50 OFF with PARTTIMERS50',
+    image_url: resolveAssetUrl('/images/rest-paradise.jpg'),
   },
   {
     id: 102,
@@ -58,6 +67,7 @@ export const FALLBACK_RESTAURANTS: Restaurant[] = [
     open_hours: '11:30 AM - 11:00 PM',
     tags: ['Biryani', 'Chinese', 'Fast Delivery'],
     offer_text: 'Free Delivery above ₹299',
+    image_url: resolveAssetUrl('/images/rest-bawarchi.jpg'),
   },
   {
     id: 103,
@@ -78,26 +88,28 @@ export const FALLBACK_RESTAURANTS: Restaurant[] = [
     open_hours: '7:00 AM - 10:30 PM',
     tags: ['Veg', 'South Indian', 'Fast Delivery'],
     offer_text: '20% OFF on combos',
+    image_url: resolveAssetUrl('/images/rest-chutneys.jpg'),
   },
   {
     id: 104,
-    name: 'Crust & Fire Pizza (Demo)',
-    cuisine: 'Pizza, Italian, Pasta',
-    description: 'Wood-fired sourdough pizzas delivered piping hot in under 30 min.',
+    name: 'Green Bowl Healthy Kitchen (Demo)',
+    cuisine: 'Salads, Bowls, Healthy',
+    description: 'Fresh grain bowls, juices and healthy meals delivered fast.',
     address: 'Jubilee Hills Road No 36, Hyderabad',
     area: 'Jubilee Hills',
     lat: 17.4325,
     lng: 78.4071,
-    rating: 4.3,
+    rating: 4.7,
     review_count: 890,
-    delivery_time_min: 29,
+    delivery_time_min: 19,
     distance_km: 3.8,
-    price_for_two: 650,
-    is_veg: false,
+    price_for_two: 420,
+    is_veg: true,
     is_open: true,
-    open_hours: '12:00 PM - 1:00 AM',
-    tags: ['Pizza', 'Fast Delivery'],
-    offer_text: 'Buy 1 Get 1 Medium',
+    open_hours: '8:00 AM - 10:30 PM',
+    tags: ['Veg', 'Fast Delivery'],
+    offer_text: '₹75 OFF on first bowl',
+    image_url: resolveAssetUrl('/images/rest-greenbowl.jpg'),
   },
 ];
 
