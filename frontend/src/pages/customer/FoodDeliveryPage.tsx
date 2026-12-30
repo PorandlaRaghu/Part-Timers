@@ -18,15 +18,22 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import type { MenuItem, Restaurant } from '../../types';
 import { CustomerHeader } from './CustomerHeader';
-import { FALLBACK_RESTAURANTS, formatINR, getRestaurantCostForTwo } from './customerData';
+import { FALLBACK_RESTAURANTS, formatINR, getRestaurantCostForTwo, resolveAssetUrl } from './customerData';
 
 const CATEGORIES = ['All', 'Biryani', 'Veg', 'Fast Delivery', 'South Indian', 'Chinese', 'Pizza'];
 
 const FALLBACK_MENU: MenuItem[] = [
-  { id: 501, restaurant_id: 101, name: 'Hyderabadi Chicken Dum Biryani', description: 'Slow-cooked basmati rice with tender spiced chicken & raita', category: 'Biryani', price: 299, is_veg: false, is_available: true, is_bestseller: true },
-  { id: 502, restaurant_id: 101, name: 'Paneer Tikka Biryani', description: 'Char-grilled paneer layered with saffron rice', category: 'Biryani', price: 259, is_veg: true, is_available: true },
-  { id: 503, restaurant_id: 101, name: 'Double Ka Meetha', description: 'Traditional Hyderabadi bread pudding dessert', category: 'Desserts', price: 119, is_veg: true, is_available: true },
-  { id: 504, restaurant_id: 101, name: 'Mirchi Ka Salan & Raita Combo', description: 'Authentic peanut-sesame gravy & cool yogurt raita', category: 'Sides', price: 89, is_veg: true, is_available: true },
+  { id: 501, restaurant_id: 101, name: 'Hyderabadi Chicken Dum Biryani', description: 'Slow-cooked basmati rice with tender spiced chicken & raita', category: 'Biryani', price: 269, is_veg: false, is_available: true, is_bestseller: true, image_url: resolveAssetUrl('/images/food-chicken-biryani.jpg') },
+  { id: 502, restaurant_id: 101, name: 'Mutton Zafrani Biryani', description: 'Saffron-infused royal mutton dum biryani with mirchi ka salan', category: 'Biryani', price: 349, is_veg: false, is_available: true, is_bestseller: true, image_url: resolveAssetUrl('/images/food-mutton-biryani.jpg') },
+  { id: 503, restaurant_id: 101, name: 'Subz Nizami Biryani', description: 'Mixed vegetables layered with saffron rice & mint raita', category: 'Biryani', price: 219, is_veg: true, is_available: true, image_url: resolveAssetUrl('/images/food-veg-biryani.jpg') },
+  { id: 504, restaurant_id: 101, name: 'Chicken 65 Starter', description: 'Crispy deep-fried spicy Hyderabadi chicken bites', category: 'Starters', price: 239, is_veg: false, is_available: true, is_bestseller: true, image_url: resolveAssetUrl('/images/food-chicken-65.jpg') },
+  { id: 505, restaurant_id: 103, name: 'Ghee Karam Dosa', description: 'Crisp golden dosa smeared with spicy karam podi & desi ghee', category: 'Dosa', price: 129, is_veg: true, is_available: true, is_bestseller: true, image_url: resolveAssetUrl('/images/food-ghee-dosa.jpg') },
+  { id: 506, restaurant_id: 103, name: 'Babai Idli (3 pcs)', description: 'Soft steamed idlis topped with butter and podi', category: 'Tiffins', price: 99, is_veg: true, is_available: true, image_url: resolveAssetUrl('/images/food-idli.jpg') },
+  { id: 507, restaurant_id: 103, name: 'Paneer Butter Masala & 2 Butter Naan', description: 'Rich tomato cashew gravy with soft naan', category: 'Meals', price: 229, is_veg: true, is_available: true, image_url: resolveAssetUrl('/images/food-paneer-naan.jpg') },
+  { id: 508, restaurant_id: 102, name: 'Special Chicken Fry Piece Biryani', description: 'Spicy fried chicken pieces on fragrant dum rice', category: 'Biryani', price: 259, is_veg: false, is_available: true, is_bestseller: true, image_url: resolveAssetUrl('/images/food-fry-biryani.jpg') },
+  { id: 509, restaurant_id: 102, name: 'Paneer Biryani', description: 'Marinated cottage cheese dum biryani', category: 'Biryani', price: 229, is_veg: true, is_available: true, image_url: resolveAssetUrl('/images/food-paneer-biryani.jpg') },
+  { id: 510, restaurant_id: 104, name: 'Protein Quinoa Burrito Bowl', description: 'Grilled paneer, black beans, salsa & guacamole', category: 'Bowls', price: 249, is_veg: true, is_available: true, is_bestseller: true, image_url: resolveAssetUrl('/images/food-quinoa-bowl.jpg') },
+  { id: 511, restaurant_id: 104, name: 'Cold Pressed Mango Glow', description: 'Fresh seasonal mango & turmeric blend', category: 'Beverages', price: 119, is_veg: true, is_available: true, image_url: resolveAssetUrl('/images/food-mango-juice.jpg') },
 ];
 
 export function FoodDeliveryPage() {
@@ -81,10 +88,12 @@ export function FoodDeliveryPage() {
       if (data && Array.isArray(data.items) && data.items.length > 0) {
         setMenuItems(data.items);
       } else {
-        setMenuItems(FALLBACK_MENU);
+        const matched = FALLBACK_MENU.filter((m) => m.restaurant_id === r.id);
+        setMenuItems(matched.length > 0 ? matched : FALLBACK_MENU.slice(0, 4));
       }
     } catch {
-      setMenuItems(FALLBACK_MENU);
+      const matched = FALLBACK_MENU.filter((m) => m.restaurant_id === r.id);
+      setMenuItems(matched.length > 0 ? matched : FALLBACK_MENU.slice(0, 4));
     }
   };
 

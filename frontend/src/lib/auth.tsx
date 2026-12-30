@@ -4,9 +4,38 @@ import {
   apiFetch,
   clearToken,
   getToken,
+  IS_STATIC_DEMO,
   setToken,
   USER_KEYS,
 } from './api';
+
+function buildDemoUser(role: UserRole, identifier?: string): User {
+  if (role === 'worker') {
+    return {
+      id: 2,
+      full_name: 'Ravi Kumar (Demo)',
+      email: identifier && identifier.includes('@') ? identifier : 'ravi@workon.ai',
+      mobile: '9123456780',
+      phone: '9123456780',
+      role: 'worker',
+      is_verified: true,
+      verification_status: 'approved',
+      is_online: true,
+      rating: 4.88,
+      wallet_balance: 2150,
+    } as User;
+  }
+  return {
+    id: 1,
+    full_name: 'Rahul Sharma (Demo)',
+    email: identifier && identifier.includes('@') ? identifier : 'rahul@workon.ai',
+    mobile: '9876543210',
+    phone: '9876543210',
+    role: 'customer',
+    is_verified: true,
+    wallet_balance: 1250,
+  } as User;
+}
 
 interface PortalSession {
   user: User | null;
@@ -112,6 +141,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(
     async (role: UserRole, identifier: string, password: string): Promise<User> => {
+      if (IS_STATIC_DEMO) {
+        const userObj = buildDemoUser(role, identifier);
+        setSessionDirect(role, `demo-token-${role}`, userObj);
+        return userObj;
+      }
       setLoading((prev) => ({ ...prev, [role]: true }));
       try {
         const endpoint = `/api/auth/${role}/login`;
@@ -144,6 +178,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loginWithOtp = useCallback(
     async (role: UserRole, identifier: string, otp: string): Promise<User> => {
+      if (IS_STATIC_DEMO) {
+        if (otp.trim().length < 4) throw new Error('Enter a valid 6-digit OTP (use 123456).');
+        const userObj = buildDemoUser(role, identifier);
+        setSessionDirect(role, `demo-token-${role}`, userObj);
+        return userObj;
+      }
       setLoading((prev) => ({ ...prev, [role]: true }));
       try {
         const clean = identifier.trim();
@@ -173,6 +213,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const register = useCallback(
     async (role: UserRole, payload: Record<string, unknown> | FormData): Promise<User> => {
+      if (IS_STATIC_DEMO) {
+        const email = !(payload instanceof FormData) ? String(payload.email || '') : undefined;
+        const userObj = buildDemoUser(role, email);
+        if (!(payload instanceof FormData) && payload.full_name) {
+          userObj.full_name = String(payload.full_name);
+        }
+        setSessionDirect(role, `demo-token-${role}`, userObj);
+        return userObj;
+      }
       setLoading((prev) => ({ ...prev, [role]: true }));
       try {
         const isForm = payload instanceof FormData;

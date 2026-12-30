@@ -6,7 +6,7 @@ import { Alert, Button, Card, Input } from '../../components/UI';
 import { ThemeToggle } from '../../components/ThemeToggle';
 import { PartTimersLogo } from '../../components/PartTimersLogo';
 import { useAuth } from '../../lib/auth';
-import { api } from '../../lib/api';
+import { api, IS_STATIC_DEMO } from '../../lib/api';
 
 export function WorkerLoginPage() {
   const navigate = useNavigate();
@@ -43,6 +43,11 @@ export function WorkerLoginPage() {
     const digits = contact.replace(/\D/g, '');
     if (!contact || (!isEmail && digits.length < 10)) {
       setError('Enter a valid email address or 10-digit mobile number.');
+      return;
+    }
+    if (IS_STATIC_DEMO) {
+      setOtpSent(true);
+      setDemoOtpHint('123456');
       return;
     }
     setLoading(true);

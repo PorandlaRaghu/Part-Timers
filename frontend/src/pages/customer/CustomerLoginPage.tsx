@@ -14,7 +14,7 @@ import { Button, Card, Input, Alert, Modal, Badge } from '../../components/UI';
 import { ThemeToggle } from '../../components/ThemeToggle';
 import { PartTimersLogo } from '../../components/PartTimersLogo';
 import { useAuth } from '../../lib/auth';
-import { api } from '../../lib/api';
+import { api, IS_STATIC_DEMO } from '../../lib/api';
 
 export function CustomerLoginPage() {
   const navigate = useNavigate();
@@ -53,6 +53,11 @@ export function CustomerLoginPage() {
       return;
     }
     setError(null);
+    if (IS_STATIC_DEMO) {
+      setOtpSent(true);
+      setSandboxOtpHint('123456');
+      return;
+    }
     setSendingOtp(true);
     try {
       const res = (await api.post('/api/auth/customer/send-otp', {

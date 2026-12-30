@@ -21,6 +21,11 @@ export const API_BASE_URL = (
   (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:8000'
 ).replace(/\/$/, '');
 
+export const IS_STATIC_DEMO =
+  !import.meta.env.VITE_API_URL &&
+  typeof window !== 'undefined' &&
+  window.location.hostname.endsWith('github.io');
+
 export const TOKEN_KEYS: Record<UserRole, string> = {
   customer: 'workon_token_customer',
   worker: 'workon_token_worker',
@@ -80,6 +85,9 @@ export async function apiFetch<T = unknown>(
   path: string,
   options: ApiFetchOptions = {}
 ): Promise<T> {
+  if (IS_STATIC_DEMO) {
+    throw new ApiError('Demo mode active', 0);
+  }
   const { role, skipAuth = false, headers: customHeaders, body, ...rest } = options;
 
   const url = path.startsWith('http')
