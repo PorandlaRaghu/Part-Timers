@@ -17,12 +17,14 @@ import type {
   Service,
 } from '../types';
 
-export const API_BASE_URL = (
-  (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:8000'
-).replace(/\/$/, '');
+const rawApiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.trim() || '';
+const isLocalApiUrl =
+  !rawApiUrl || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(rawApiUrl);
+
+export const API_BASE_URL = (rawApiUrl || 'http://localhost:8000').replace(/\/$/, '');
 
 export const IS_STATIC_DEMO =
-  !import.meta.env.VITE_API_URL &&
+  isLocalApiUrl &&
   typeof window !== 'undefined' &&
   window.location.hostname.endsWith('github.io');
 

@@ -36,7 +36,7 @@ jobs:
         working-directory: frontend
         env:
           VITE_BASE_PATH: /Part-Timers/
-          VITE_API_URL: ${{ vars.VITE_API_URL || 'http://localhost:8000' }}
+          VITE_API_URL: ${{ vars.VITE_API_URL || '' }}
         run: npm run build
 
       - name: Add SPA 404 fallback and .nojekyll
