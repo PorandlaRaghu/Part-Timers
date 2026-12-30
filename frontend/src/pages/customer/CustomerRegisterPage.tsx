@@ -15,6 +15,7 @@ import { Button, Card, Input, Alert, Badge } from '../../components/UI';
 import { ThemeToggle } from '../../components/ThemeToggle';
 import { PartTimersLogo } from '../../components/PartTimersLogo';
 import { useAuth } from '../../lib/auth';
+import { IS_STATIC_DEMO } from '../../lib/api';
 
 export function CustomerRegisterPage() {
   const navigate = useNavigate();
@@ -75,6 +76,11 @@ export function CustomerRegisterPage() {
     setError(null);
     if (!fullName.trim() || !mobile.trim() || !email.trim() || password.length < 6) {
       setError('Please complete all required fields (password minimum 6 characters).');
+      return;
+    }
+    if (IS_STATIC_DEMO) {
+      setSandboxOtpHint('123456');
+      setStep('otp');
       return;
     }
     setSendingOtp(true);

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'part-timers-app-v1';
+const CACHE_NAME = 'part-timers-app-v2';
 const APP_SHELL = ['/', '/customer', '/worker', '/manifest.webmanifest', '/favicon.svg'];
 
 self.addEventListener('install', (event) => {
