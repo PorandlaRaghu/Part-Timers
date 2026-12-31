@@ -1,4 +1,4 @@
-"""Admin AI Analytics Assistant for WorkOn AI.
+"""Admin Analytics Assistant for Part-Timers.
 
 Strictly enforces admin RBAC and answers operational questions using aggregated
 SQLAlchemy queries WITHOUT exposing personal PII.
@@ -102,7 +102,7 @@ async def handle_admin_chat(
         db=db,
         messages=messages,
         system_prompt=(
-            "You are WorkOn AI Admin Analytics Assistant. Answer strictly using the provided "
+            "You are Part-Timers Admin Analytics Assistant. Answer strictly using the provided "
             "aggregated metrics. Be crisp, executive, and accurate. Never reveal or fabricate PII."
         ),
         tools=get_tools_for_role("admin"),
@@ -130,4 +130,10 @@ async def handle_admin_chat(
         "language": lang_res.to_dict(),
         "intent": intent_res.to_dict(),
         "analytics": analytics,
+        "tool_calls": [{"tool": "get_admin_analytics", "metric": "overview"}],
+        "suggestions": [
+            "How many workers are online today?",
+            "Which area has highest demand?",
+            "Pending worker verification requests",
+        ],
     }

@@ -28,7 +28,7 @@ import { ThemeToggle } from '../../components/ThemeToggle';
 import { ServiceIcon } from '../../components/ServiceIcon';
 import { AIAssistantPanel } from '../../components/AIAssistantPanel';
 import { EmergencySOSModal } from '../../components/EmergencySOSModal';
-import { api } from '../../lib/api';
+import { api, getToken, IS_STATIC_DEMO } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useWebSocket } from '../../lib/ws';
 import type { Worker, InsurancePolicy, NotificationItem as SharedNotificationItem } from '../../types';
@@ -109,14 +109,14 @@ export function WorkerDashboard() {
   // Payout form
   const [payoutMethod, setPayoutMethod] = useState<'upi' | 'bank'>('upi');
   const [payoutAmount, setPayoutAmount] = useState('');
-  const [payoutDest, setPayoutDest] = useState('ravi@upi');
+  const [payoutDest, setPayoutDest] = useState('raghu@upi');
   const [payoutSubmitting, setPayoutSubmitting] = useState(false);
   const [payouts, setPayouts] = useState<PayoutRecord[]>([
     {
       id: 'PO-1042',
       amount: 2500,
       method: 'UPI',
-      destination: 'ravi@upi',
+      destination: 'raghu@upi',
       status: 'completed',
       created_at: '2026-12-23',
     },
@@ -183,6 +183,7 @@ export function WorkerDashboard() {
   });
 
   const loadDashboard = useCallback(async () => {
+    if (IS_STATIC_DEMO || !getToken('worker')) return;
     try {
       const data = await api.get<Worker & Record<string, any>>('/api/worker/profile', 'worker');
       if (data) {
@@ -256,7 +257,7 @@ export function WorkerDashboard() {
   }, []);
 
   const pollOffers = useCallback(async () => {
-    if (!isOnline) return;
+    if (IS_STATIC_DEMO || !getToken('worker') || !isOnline) return;
     try {
       const res = await api.getWorkerOffers();
       const list = Array.isArray(res) ? res : [];
@@ -536,7 +537,7 @@ export function WorkerDashboard() {
   const progressTo20 = Math.min(100, Math.round((stats.completed_today / 20) * 100));
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
-  const displayName = profile?.full_name || auth?.user?.full_name || 'Ravi Kumar';
+  const displayName = profile?.full_name || auth?.user?.full_name || 'Raghu';
   const verificationStatus = String(profile?.verification_status || 'approved').toLowerCase();
   const isVerifiedPartner =
     verificationStatus === 'approved' ||
@@ -1078,7 +1079,7 @@ export function WorkerDashboard() {
                       required
                       value={payoutDest}
                       onChange={(e) => setPayoutDest(e.target.value)}
-                      placeholder={payoutMethod === 'upi' ? 'ravi@upi' : 'HDFC •••• 4821'}
+                      placeholder={payoutMethod === 'upi' ? 'raghu@upi' : 'HDFC •••• 4821'}
                     />
                   </div>
                   <Button type="submit" disabled={payoutSubmitting} className="w-full py-3 font-bold">

@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './lib/auth';
+import { LocationProvider } from './lib/location';
 import { ThemeProvider } from './lib/theme';
 import { Spinner } from './components/UI';
 import { InstallAppPrompt } from './components/InstallAppPrompt';
@@ -64,7 +65,8 @@ export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <BrowserRouter basename={import.meta.env.BASE_URL}>
+        <LocationProvider>
+          <BrowserRouter basename={import.meta.env.BASE_URL}>
           <Suspense fallback={<RouteFallback />}>
             <Routes>
               {/* Default route lands on Customer Homepage */}
@@ -98,6 +100,7 @@ export default function App() {
           </Suspense>
           <InstallAppPrompt />
         </BrowserRouter>
+        </LocationProvider>
       </AuthProvider>
     </ThemeProvider>
   );

@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   MapPin,
+  LocateFixed,
   Sparkles,
   Bell,
   Wallet,
@@ -26,9 +27,15 @@ import { PartTimersLogo } from '../../components/PartTimersLogo';
 import { ServiceIcon, SERVICE_META } from '../../components/ServiceIcon';
 import { AIAssistantPanel } from '../../components/AIAssistantPanel';
 import { useAuth } from '../../lib/auth';
+import { useSelectedLocation } from '../../lib/location';
 import { api } from '../../lib/api';
 import type { Booking, NotificationItem, Restaurant, ServiceType } from '../../types';
-import { FALLBACK_RESTAURANTS, HYDERABAD_LANDMARKS, formatINR, getRestaurantCostForTwo } from './customerData';
+import {
+  FALLBACK_RESTAURANTS,
+  formatINR,
+  getRestaurantCostForTwo,
+  haversineKm,
+} from './customerData';
 
 const SERVICE_CARDS: Array<{
   type: ServiceType;
@@ -55,8 +62,16 @@ const OFFERS = [
 export function CustomerDashboard() {
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth('customer');
+  const {
+    location,
+    landmarks,
+    detecting,
+    gpsStatus,
+    selectLandmark,
+    detectGPS,
+    clearGpsStatus,
+  } = useSelectedLocation();
 
-  const [location, setLocation] = useState(HYDERABAD_LANDMARKS[0].name);
   const [aiQuery, setAiQuery] = useState('');
   const [aiOpen, setAiOpen] = useState(false);
   const [aiInitialPrompt, setAiInitialPrompt] = useState<string | undefined>(undefined);
@@ -74,9 +89,21 @@ export function CustomerDashboard() {
         if (Array.isArray(res) && res.length > 0) setRestaurants(res);
       })
       .catch(() => {
-        // fallback demo restaurants already set
+        // fallback restaurants already set
       });
   }, []);
+
+  const sortedRestaurants = useMemo(() => {
+    return restaurants
+      .map((r) => ({
+        ...r,
+        name: r.name.replace(/\s*\(Demo\)\s*/gi, '').trim(),
+        distance_km: Number(haversineKm(location, r).toFixed(1)),
+      }))
+      .sort((a, b) => (a.distance_km ?? 99) - (b.distance_km ?? 99));
+  }, [restaurants, location]);
+
+  const matchedLandmarkName = landmarks.find((lm) => lm.name === location.name)?.name || '';
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -133,20 +160,37 @@ export function CustomerDashboard() {
               <PartTimersLogo size="md" className="hidden sm:inline-flex" />
             </Link>
 
-            <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 max-w-[230px]">
+            <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 max-w-[270px]">
               <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
               <select
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
+                value={matchedLandmarkName}
+                onChange={(e) => {
+                  if (e.target.value) selectLandmark(e.target.value);
+                }}
                 aria-label="Select location"
-                className="bg-transparent text-xs font-semibold truncate focus:outline-none cursor-pointer"
+                className="bg-transparent text-xs font-semibold truncate focus:outline-none cursor-pointer min-w-0"
               >
-                {HYDERABAD_LANDMARKS.map((lm) => (
+                {!matchedLandmarkName && (
+                  <option value="" className="text-slate-900">
+                    {location.name}
+                  </option>
+                )}
+                {landmarks.map((lm) => (
                   <option key={lm.name} value={lm.name} className="text-slate-900">
                     {lm.area} — {lm.name}
                   </option>
                 ))}
               </select>
+              <button
+                type="button"
+                onClick={() => void detectGPS()}
+                disabled={detecting}
+                title="Detect GPS location"
+                aria-label="Detect GPS location"
+                className="p-1 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-emerald-600 dark:text-emerald-400 transition-colors shrink-0"
+              >
+                <LocateFixed className={`w-4 h-4 ${detecting ? 'animate-spin' : ''}`} />
+              </button>
             </div>
           </div>
 
@@ -281,6 +325,62 @@ export function CustomerDashboard() {
             )}
           </div>
         </div>
+
+        {/* Mobile Location Bar (visible below md so mobile users can select landmark or GPS) */}
+        <div className="md:hidden border-t border-slate-200/70 dark:border-slate-800 px-4 py-2 bg-slate-50/90 dark:bg-slate-900/90 flex items-center gap-2">
+          <div className="flex-1 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 min-w-0">
+            <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+            <select
+              value={matchedLandmarkName}
+              onChange={(e) => {
+                if (e.target.value) selectLandmark(e.target.value);
+              }}
+              aria-label="Select location mobile"
+              className="w-full bg-transparent text-xs font-semibold truncate focus:outline-none"
+            >
+              {!matchedLandmarkName && (
+                <option value="" className="text-slate-900">
+                  {location.name}
+                </option>
+              )}
+              {landmarks.map((lm) => (
+                <option key={lm.name} value={lm.name} className="text-slate-900">
+                  {lm.area} — {lm.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button
+            type="button"
+            onClick={() => void detectGPS()}
+            disabled={detecting}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold shrink-0"
+          >
+            <LocateFixed className={`w-3.5 h-3.5 ${detecting ? 'animate-spin' : ''}`} />
+            {detecting ? 'GPS...' : 'GPS'}
+          </button>
+        </div>
+
+        {/* Non-blocking GPS status / manual fallback banner */}
+        {gpsStatus.type !== 'idle' && gpsStatus.message && (
+          <div
+            className={`border-t px-4 py-1.5 text-xs font-medium flex items-center justify-between gap-2 ${
+              gpsStatus.type === 'success'
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+                : 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200'
+            }`}
+          >
+            <span className="max-w-7xl mx-auto w-full truncate">{gpsStatus.message}</span>
+            <button
+              type="button"
+              onClick={clearGpsStatus}
+              aria-label="Dismiss location notice"
+              className="p-0.5 rounded hover:bg-black/10 shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
@@ -330,7 +430,7 @@ export function CustomerDashboard() {
 
             <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
               What do you need in{' '}
-              <span className="text-amber-400">{location.split(' ')[0]}</span> today?
+              <span className="text-amber-400">{location.area || location.name.split(' ')[0]}</span> today?
             </h1>
 
             <form
@@ -485,7 +585,7 @@ export function CustomerDashboard() {
           </div>
 
           <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-thin">
-            {restaurants.map((r) => (
+            {sortedRestaurants.map((r) => (
               <Link
                 key={r.id}
                 to="/customer/food"
@@ -573,6 +673,8 @@ export function CustomerDashboard() {
               <AIAssistantPanel
                 role="customer"
                 initialPrompt={aiInitialPrompt}
+                lat={location.lat}
+                lng={location.lng}
                 onClose={() => setAiOpen(false)}
                 onBookingConfirmed={(id) => {
                   setAiOpen(false);

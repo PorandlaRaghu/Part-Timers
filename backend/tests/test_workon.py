@@ -84,7 +84,7 @@ def test_health_and_schema_tables(client: TestClient):
 
 def test_auth_rbac_isolation(client: TestClient):
     cust = _login(client, "/api/auth/customer/login", "rahul@workon.ai", "Customer@123")
-    wrk = _login(client, "/api/auth/worker/login", "ravi@workon.ai", "Worker@123")
+    wrk = _login(client, "/api/auth/worker/login", "raghu@workon.ai", "Worker@123")
     adm = _login(client, "/api/auth/admin/login", "admin@workon.ai", "Admin@12345")
 
     assert cust["role"] == "customer"
@@ -94,7 +94,7 @@ def test_auth_rbac_isolation(client: TestClient):
     # Cross-portal login blocked
     assert client.post("/api/auth/admin/login", json={"email": "rahul@workon.ai", "password": "Customer@123"}).status_code == 403
     assert client.post("/api/auth/worker/login", json={"email": "rahul@workon.ai", "password": "Customer@123"}).status_code == 403
-    assert client.post("/api/auth/customer/login", json={"email": "ravi@workon.ai", "password": "Worker@123"}).status_code == 403
+    assert client.post("/api/auth/customer/login", json={"email": "raghu@workon.ai", "password": "Worker@123"}).status_code == 403
 
     # RBAC endpoint protection
     assert client.get("/api/admin/dashboard", headers=_auth_header(cust["access_token"])).status_code == 403
@@ -164,7 +164,7 @@ def test_maps_route_and_estimates(client: TestClient):
 
 def test_full_booking_lifecycle_with_30s_offer_and_otp(client: TestClient):
     cust = _login(client, "/api/auth/customer/login", "rahul@workon.ai", "Customer@123")
-    wrk = _login(client, "/api/auth/worker/login", "ravi@workon.ai", "Worker@123")
+    wrk = _login(client, "/api/auth/worker/login", "raghu@workon.ai", "Worker@123")
     c_hdr = _auth_header(cust["access_token"])
     w_hdr = _auth_header(wrk["access_token"])
 
@@ -279,7 +279,7 @@ def test_catalog_cart_coupon_and_checkout(client: TestClient):
 
 
 def test_payments_and_insurance_accident_report(client: TestClient):
-    wrk = _login(client, "/api/auth/worker/login", "ravi@workon.ai", "Worker@123")
+    wrk = _login(client, "/api/auth/worker/login", "raghu@workon.ai", "Worker@123")
     adm = _login(client, "/api/auth/admin/login", "admin@workon.ai", "Admin@12345")
     w_hdr = _auth_header(wrk["access_token"])
     a_hdr = _auth_header(adm["access_token"])

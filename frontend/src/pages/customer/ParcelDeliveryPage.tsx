@@ -4,6 +4,7 @@ import {
   Package,
   MapPin,
   Navigation,
+  LocateFixed,
   Camera,
   Sparkles,
   Scale,
@@ -11,21 +12,38 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { Button, Card, Input, Badge, Alert } from '../../components/UI';
-import { api } from '../../lib/api';
+import { api, getToken, IS_STATIC_DEMO } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { useSelectedLocation } from '../../lib/location';
+import { runStaticImageAnalysis } from '../../lib/staticAssistant';
 import { CustomerHeader } from './CustomerHeader';
-import { HYDERABAD_LANDMARKS, formatINR, haversineKm } from './customerData';
+import { formatINR, haversineKm } from './customerData';
 
 const PARCEL_CATEGORIES = ['Documents', 'Electronics', 'Food / Tiffin', 'Clothes', 'Gifts', 'Keys / Small Box'];
 
 export function ParcelDeliveryPage() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth('customer');
+  const {
+    location: sharedLocation,
+    landmarks,
+    detecting,
+    selectLandmark,
+    detectGPS,
+  } = useSelectedLocation();
 
-  const [pickup, setPickup] = useState(HYDERABAD_LANDMARKS[0]);
-  const [drop, setDrop] = useState(HYDERABAD_LANDMARKS[4]);
-  const [pickupText, setPickupText] = useState(HYDERABAD_LANDMARKS[0].name);
-  const [dropText, setDropText] = useState(HYDERABAD_LANDMARKS[4].name);
+  const defaultDrop = landmarks.find((l) => l.name !== sharedLocation.name) || landmarks[4] || landmarks[0];
+
+  const [pickup, setPickup] = useState({
+    name: sharedLocation.name,
+    area: sharedLocation.area,
+    lat: sharedLocation.lat,
+    lng: sharedLocation.lng,
+  });
+  const [drop, setDrop] = useState(defaultDrop);
+  const [pickupText, setPickupText] = useState(sharedLocation.name);
+  const [dropText, setDropText] = useState(defaultDrop.name);
+  const [gpsNotice, setGpsNotice] = useState<{ type: 'success' | 'warning'; text: string } | null>(null);
   const [category, setCategory] = useState(PARCEL_CATEGORIES[0]);
   const [weightKg, setWeightKg] = useState('1.5');
   const [dimensions, setDimensions] = useState('25 x 18 x 10 cm');
@@ -40,11 +58,36 @@ export function ParcelDeliveryPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    setPickup({
+      name: sharedLocation.name,
+      area: sharedLocation.area,
+      lat: sharedLocation.lat,
+      lng: sharedLocation.lng,
+    });
+    setPickupText(sharedLocation.name);
+  }, [sharedLocation]);
+
+  useEffect(() => {
     const dist = Math.max(1.5, haversineKm(pickup, drop) * 1.2);
     const weight = Math.max(0.5, Number(weightKg) || 1);
     const calc = Math.round(40 + dist * 10 + weight * 12 + (fragile ? 20 : 0));
     setEstimatedFare(calc);
   }, [pickup, drop, weightKg, fragile]);
+
+  const handleUseGPS = async () => {
+    const res = await detectGPS();
+    setPickup({
+      name: res.location.name,
+      area: res.location.area,
+      lat: res.location.lat,
+      lng: res.location.lng,
+    });
+    setPickupText(res.location.name);
+    setGpsNotice({
+      type: res.ok ? 'success' : 'warning',
+      text: res.message,
+    });
+  };
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -58,14 +101,21 @@ export function ParcelDeliveryPage() {
     if (!photo) return;
     setAnalyzing(true);
     setAiResult(null);
+    const prompt = 'Inspect this parcel photo for category, fragility, and recommended handling.';
     try {
+      if (IS_STATIC_DEMO || !getToken('customer')) {
+        const res = runStaticImageAnalysis(photo.name, prompt);
+        setAiResult(String(res.analysis || 'Parcel verified suitable for two-wheeler courier.'));
+        return;
+      }
       const formData = new FormData();
-      formData.append('image', photo);
-      formData.append('prompt', 'Inspect this parcel photo for category, fragility, and recommended handling.');
+      formData.append('file', photo);
+      formData.append('prompt', prompt);
       const res = (await api.aiAnalyzeImage(formData)) as { analysis?: string; reply?: string; description?: string };
       setAiResult(res.analysis || res.reply || res.description || 'Parcel verified suitable for two-wheeler courier.');
     } catch {
-      setAiResult('Photo Check (Sandbox): Package looks compact and safe for standard bike courier. Mark Fragile if it contains glass or electronics.');
+      const res = runStaticImageAnalysis(photo.name, prompt);
+      setAiResult(String(res.analysis || 'Package looks compact and safe for standard bike courier. Mark Fragile if it contains glass or electronics.'));
     } finally {
       setAnalyzing(false);
     }
@@ -74,7 +124,7 @@ export function ParcelDeliveryPage() {
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!isAuthenticated) {
+    if (!IS_STATIC_DEMO && !isAuthenticated) {
       navigate('/customer/login');
       return;
     }
@@ -124,8 +174,25 @@ export function ParcelDeliveryPage() {
                 icon={<MapPin className="w-4 h-4 text-emerald-500" />}
                 value={pickupText}
                 onChange={(e) => setPickupText(e.target.value)}
+                rightElement={
+                  <button
+                    type="button"
+                    onClick={() => void handleUseGPS()}
+                    disabled={detecting}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10"
+                    title="Detect GPS location"
+                  >
+                    <LocateFixed className={`w-4 h-4 ${detecting ? 'animate-spin' : ''}`} />
+                    <span className="hidden sm:inline">{detecting ? 'GPS...' : 'GPS'}</span>
+                  </button>
+                }
                 required
               />
+              {gpsNotice && (
+                <Alert variant={gpsNotice.type} onClose={() => setGpsNotice(null)}>
+                  {gpsNotice.text}
+                </Alert>
+              )}
               <Input
                 label="Drop Address"
                 icon={<Navigation className="w-4 h-4 text-rose-500" />}
@@ -134,7 +201,7 @@ export function ParcelDeliveryPage() {
                 required
               />
               <div className="flex flex-wrap gap-1.5">
-                {HYDERABAD_LANDMARKS.slice(0, 5).map((lm) => (
+                {landmarks.slice(0, 5).map((lm) => (
                   <button
                     key={lm.name}
                     type="button"
@@ -149,13 +216,15 @@ export function ParcelDeliveryPage() {
                 ))}
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {HYDERABAD_LANDMARKS.slice(0, 3).map((lm) => (
+                {landmarks.slice(0, 4).map((lm) => (
                   <button
                     key={`p-${lm.name}`}
                     type="button"
                     onClick={() => {
                       setPickup(lm);
                       setPickupText(lm.name);
+                      selectLandmark(lm);
+                      setGpsNotice(null);
                     }}
                     className="text-[11px] px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 hover:border-emerald-400"
                   >

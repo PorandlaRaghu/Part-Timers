@@ -1,4 +1,4 @@
-"""FastAPI router for WorkOn AI dual-provider AI engine.
+"""FastAPI router for Part-Timers dual-provider assistant engine.
 
 Endpoints:
 - POST /api/ai/customer/chat
@@ -15,6 +15,7 @@ Endpoints:
 from __future__ import annotations
 
 import base64
+import binascii
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
@@ -32,7 +33,7 @@ from ai.route_assistant import optimize_multi_drop_route
 from ai.tools import confirm_customer_booking
 from ai.worker_assistant import handle_worker_chat
 
-router = APIRouter(prefix="/api/ai", tags=["WorkOn AI Engine"])
+router = APIRouter(prefix="/api/ai", tags=["Part-Timers Assistant Engine"])
 
 
 # ---------------------------------------------------------------------------
@@ -43,6 +44,7 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=2000)
     history: Optional[List[Dict[str, str]]] = None
     preferred_language: Optional[str] = None
+    language: Optional[str] = None
     preferred_provider: Optional[str] = None
     lat: Optional[float] = None
     lng: Optional[float] = None
@@ -98,7 +100,7 @@ async def customer_chat(
         user=user,
         message=payload.message,
         history=payload.history,
-        preferred_language=payload.preferred_language,
+        preferred_language=payload.preferred_language or payload.language,
         preferred_provider=payload.preferred_provider,
         user_lat=payload.lat,
         user_lng=payload.lng,
@@ -108,39 +110,64 @@ async def customer_chat(
 @router.post("/customer/analyze-image")
 async def customer_analyze_image(
     request: Request,
+    image: Optional[UploadFile] = File(default=None),
     file: Optional[UploadFile] = File(default=None),
     prompt: Optional[str] = Form(default=None),
     preferred_provider: Optional[str] = Form(default=None),
     user: User = Depends(require_customer),
     db: Session = Depends(get_db),
 ):
-    """Accepts either multipart/form-data (file upload) or JSON (image_base64, image_mime, prompt)."""
+    """Accepts either multipart/form-data (`image` or `file` upload) or JSON (`image_base64`, `image_mime`, `prompt`)."""
     content_type = request.headers.get("content-type", "")
     image_b64: Optional[str] = None
     image_mime = "image/jpeg"
     user_prompt = prompt or "Identify this food, product, parcel, or pickup location."
     provider = preferred_provider
+    upload = image or file
 
     if "application/json" in content_type:
         body = await request.json()
         raw_b64 = body.get("image_base64") or ""
+        if not isinstance(raw_b64, str):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid image_base64 payload.",
+            )
         if "," in raw_b64 and raw_b64.startswith("data:"):
             header, raw_b64 = raw_b64.split(",", 1)
             if ":" in header and ";" in header:
                 image_mime = header.split(":", 1)[1].split(";", 1)[0]
         image_b64 = raw_b64.strip()
+        if len(image_b64) > 9 * 1024 * 1024:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Image too large (max 6 MB).",
+            )
+        if image_b64:
+            try:
+                decoded_bytes = base64.b64decode(image_b64, validate=True)
+            except (binascii.Error, ValueError):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Invalid base64 image payload.",
+                )
+            if len(decoded_bytes) > 6 * 1024 * 1024:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Image too large (max 6 MB).",
+                )
         image_mime = body.get("image_mime") or image_mime
         user_prompt = body.get("prompt") or user_prompt
         provider = body.get("preferred_provider") or provider
-    elif file is not None:
-        raw_bytes = await file.read()
+    elif upload is not None:
+        raw_bytes = await upload.read()
         if len(raw_bytes) > 6 * 1024 * 1024:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Image too large (max 6 MB).",
             )
         image_b64 = base64.b64encode(raw_bytes).decode("ascii")
-        image_mime = file.content_type or "image/jpeg"
+        image_mime = upload.content_type or "image/jpeg"
 
     if not image_b64:
         raise HTTPException(
@@ -202,7 +229,7 @@ async def worker_chat(
         user=user,
         message=payload.message,
         history=payload.history,
-        preferred_language=payload.preferred_language,
+        preferred_language=payload.preferred_language or payload.language,
         preferred_provider=payload.preferred_provider,
     )
 

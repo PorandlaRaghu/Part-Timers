@@ -13,8 +13,8 @@ function buildDemoUser(role: UserRole, identifier?: string): User {
   if (role === 'worker') {
     return {
       id: 2,
-      full_name: 'Ravi Kumar (Demo)',
-      email: identifier && identifier.includes('@') ? identifier : 'ravi@workon.ai',
+      full_name: 'Raghu',
+      email: identifier && identifier.includes('@') ? identifier : 'raghu@workon.ai',
       mobile: '9123456780',
       phone: '9123456780',
       role: 'worker',
@@ -27,7 +27,7 @@ function buildDemoUser(role: UserRole, identifier?: string): User {
   }
   return {
     id: 1,
-    full_name: 'Rahul Sharma (Demo)',
+    full_name: 'Rahul Sharma',
     email: identifier && identifier.includes('@') ? identifier : 'rahul@workon.ai',
     mobile: '9876543210',
     phone: '9876543210',

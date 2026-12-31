@@ -9,8 +9,9 @@ import {
   Info,
 } from 'lucide-react';
 import { Button, Card, Badge, Alert, Toast } from '../../components/UI';
-import { api } from '../../lib/api';
+import { api, IS_STATIC_DEMO } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { useSelectedLocation } from '../../lib/location';
 import type { Product } from '../../types';
 import { CustomerHeader } from './CustomerHeader';
 import { FALLBACK_GROCERY_PRODUCTS, formatINR } from './customerData';
@@ -20,6 +21,7 @@ const CATEGORIES = ['All', 'Vegetables', 'Fruits', 'Dairy', 'Snacks', 'Household
 export function GroceryDeliveryPage() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth('customer');
+  const { location } = useSelectedLocation();
 
   const [products, setProducts] = useState<Product[]>(FALLBACK_GROCERY_PRODUCTS);
   const [category, setCategory] = useState('All');
@@ -67,7 +69,7 @@ export function GroceryDeliveryPage() {
   const total = subtotal + deliveryFee;
 
   const handleCheckout = async () => {
-    if (!isAuthenticated) {
+    if (!IS_STATIC_DEMO && !isAuthenticated) {
       navigate('/customer/login');
       return;
     }
@@ -76,12 +78,12 @@ export function GroceryDeliveryPage() {
     try {
       const booking = await api.createBooking({
         service_type: 'grocery',
-        pickup_address: 'Part-Timers Fresh Dark Store, Hitech City',
-        pickup_lat: 17.4455,
-        pickup_lng: 78.3821,
-        drop_address: 'Madhapur, Hyderabad',
-        drop_lat: 17.4483,
-        drop_lng: 78.3915,
+        pickup_address: `Part-Timers Fresh Dark Store, ${location.area}`,
+        pickup_lat: location.lat,
+        pickup_lng: location.lng,
+        drop_address: location.name,
+        drop_lat: location.lat,
+        drop_lng: location.lng,
         estimated_fare: total,
         payment_method: 'upi',
         items: cartItems.map((e) => ({

@@ -240,7 +240,7 @@ export function WorkerRegisterPage() {
 
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase text-slate-500">Full Name *</label>
-                <Input required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Ravi Kumar" />
+                <Input required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Raghu" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase text-slate-500">Mobile Number *</label>
@@ -438,7 +438,7 @@ export function WorkerRegisterPage() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase text-slate-500">UPI ID</label>
-                <Input value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="ravi@upi" />
+                <Input value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="raghu@upi" />
               </div>
             </div>
           </Card>

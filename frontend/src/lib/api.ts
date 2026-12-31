@@ -16,6 +16,11 @@ import type {
   PaymentRecord,
   Service,
 } from '../types';
+import {
+  cancelStaticBooking,
+  createStaticBooking,
+  getStaticBooking,
+} from './staticAssistant';
 
 const rawApiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.trim() || '';
 const isLocalApiUrl =
@@ -196,20 +201,34 @@ export const api = {
   getCart: () => apiFetch<CartSummary>('/api/catalog/cart', { role: 'customer' }),
 
   // Bookings
-  createBooking: (payload: Record<string, unknown>) =>
-    apiFetch<Booking>('/api/bookings', {
+  createBooking: async (payload: Record<string, unknown>) => {
+    if (IS_STATIC_DEMO) {
+      return createStaticBooking(payload);
+    }
+    return apiFetch<Booking>('/api/bookings', {
       method: 'POST',
       role: 'customer',
       body: JSON.stringify(payload),
-    }),
-  getBooking: (bookingId: number | string, role: UserRole = 'customer') =>
-    apiFetch<Booking>(`/api/bookings/${bookingId}`, { role }),
-  cancelBooking: (bookingId: number | string, reason?: string, role: UserRole = 'customer') =>
-    apiFetch<Booking>(`/api/bookings/${bookingId}/cancel`, {
+    });
+  },
+  getBooking: async (bookingId: number | string, role: UserRole = 'customer') => {
+    if (IS_STATIC_DEMO) {
+      const found = getStaticBooking(bookingId);
+      if (found) return found;
+      throw new ApiError('Booking not found in local demo store', 404);
+    }
+    return apiFetch<Booking>(`/api/bookings/${bookingId}`, { role });
+  },
+  cancelBooking: async (bookingId: number | string, reason?: string, role: UserRole = 'customer') => {
+    if (IS_STATIC_DEMO) {
+      return cancelStaticBooking(bookingId, reason);
+    }
+    return apiFetch<Booking>(`/api/bookings/${bookingId}/cancel`, {
       method: 'POST',
       role,
       body: JSON.stringify({ reason: reason || 'Cancelled by user' }),
-    }),
+    });
+  },
 
   // Worker
   getWorkerOffers: () => apiFetch<BookingOffer[]>('/api/worker/offers', { role: 'worker' }),
@@ -246,12 +265,13 @@ export const api = {
   getPayments: (role: UserRole) =>
     apiFetch<PaymentRecord[]>('/api/payments/history', { role }),
 
-  // AI
+  // Assistant
   aiChat: (
     role: UserRole,
     payload: {
       message: string;
       language?: string;
+      preferred_language?: string;
       session_id?: string;
       lat?: number;
       lng?: number;

@@ -11,8 +11,9 @@ import {
   Clock,
 } from 'lucide-react';
 import { Button, Card, Badge, Input, Toast } from '../../components/UI';
-import { api } from '../../lib/api';
+import { api, IS_STATIC_DEMO } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { useSelectedLocation } from '../../lib/location';
 import type { Product } from '../../types';
 import { CustomerHeader } from './CustomerHeader';
 import { FALLBACK_QUICK_PRODUCTS, formatINR } from './customerData';
@@ -22,14 +23,19 @@ const CATEGORIES = ['All', 'Electronics', 'Home', 'Fashion', 'Essentials', 'Gadg
 export function QuickDeliveryPage() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth('customer');
+  const { location } = useSelectedLocation();
 
   const [products, setProducts] = useState<Product[]>(FALLBACK_QUICK_PRODUCTS);
   const [category, setCategory] = useState('All');
   const [search, setSearch] = useState('');
-  const [address, setAddress] = useState('Hitech City, Madhapur, Hyderabad');
+  const [address, setAddress] = useState(location.name);
   const [cart, setCart] = useState<Record<number, { product: Product; qty: number }>>({});
   const [checkingOut, setCheckingOut] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAddress(location.name);
+  }, [location]);
 
   useEffect(() => {
     api
@@ -71,7 +77,7 @@ export function QuickDeliveryPage() {
   const total = subtotal + deliveryFee;
 
   const handleCheckout = async () => {
-    if (!isAuthenticated) {
+    if (!IS_STATIC_DEMO && !isAuthenticated) {
       navigate('/customer/login');
       return;
     }
@@ -80,12 +86,12 @@ export function QuickDeliveryPage() {
     try {
       const booking = await api.createBooking({
         service_type: 'quick',
-        pickup_address: 'Part-Timers Quick Hub, Madhapur, Hyderabad',
-        pickup_lat: 17.4483,
-        pickup_lng: 78.3915,
+        pickup_address: `Part-Timers Quick Hub, ${location.area}`,
+        pickup_lat: location.lat,
+        pickup_lng: location.lng,
         drop_address: address,
-        drop_lat: 17.4435,
-        drop_lng: 78.3772,
+        drop_lat: location.lat,
+        drop_lng: location.lng,
         estimated_fare: total,
         payment_method: 'upi',
         items: cartItems.map((e) => ({

@@ -29,7 +29,7 @@ export function resolveAssetUrl(url?: string | null): string | undefined {
 export const FALLBACK_RESTAURANTS: Restaurant[] = [
   {
     id: 101,
-    name: 'Paradise Biryani House (Demo)',
+    name: 'Paradise Biryani House',
     cuisine: 'Biryani, North Indian, Kebabs',
     description: 'Iconic Hyderabadi dum biryani cooked with saffron and aromatic spices.',
     address: 'Secunderabad Main Road, Hyderabad',
@@ -50,7 +50,7 @@ export const FALLBACK_RESTAURANTS: Restaurant[] = [
   },
   {
     id: 102,
-    name: 'Bawarchi Spice Kitchen (Demo)',
+    name: 'Bawarchi Spice Kitchen',
     cuisine: 'Biryani, Andhra, Chinese',
     description: 'Fiery double-masala biryani and crowd-favorite starters.',
     address: 'RTC X Roads, Hyderabad',
@@ -71,7 +71,7 @@ export const FALLBACK_RESTAURANTS: Restaurant[] = [
   },
   {
     id: 103,
-    name: 'Chutneys Pure Veg (Demo)',
+    name: 'Chutneys Pure Veg',
     cuisine: 'South Indian, Tiffins, Veg',
     description: 'Steam dosa, babai idli, and signature six-chutney platters.',
     address: 'Banjara Hills Road No 3, Hyderabad',
@@ -92,7 +92,7 @@ export const FALLBACK_RESTAURANTS: Restaurant[] = [
   },
   {
     id: 104,
-    name: 'Green Bowl Healthy Kitchen (Demo)',
+    name: 'Green Bowl Healthy Kitchen',
     cuisine: 'Salads, Bowls, Healthy',
     description: 'Fresh grain bowls, juices and healthy meals delivered fast.',
     address: 'Jubilee Hills Road No 36, Hyderabad',

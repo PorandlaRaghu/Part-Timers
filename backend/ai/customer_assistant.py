@@ -1,4 +1,4 @@
-"""Customer AI Assistant for WorkOn AI.
+"""Customer Assistant for Part-Timers.
 
 Handles:
 - Natural language queries in English, Telugu (script/Tenglish), Hindi (script/Hinglish)
@@ -19,6 +19,7 @@ from ai.ai_router import route_chat
 from ai.intent_recognition import recognize_intent
 from ai.language_detection import detect_language, get_template
 from ai.recommendation_engine import recommend_products
+from ai.route_assistant import HYDERABAD_COORDS, haversine_km
 from ai.tools import (
     calculate_booking_fare,
     create_booking_draft,
@@ -33,11 +34,53 @@ from ai.tools import (
 def _system_prompt(lang_name: str, is_romanized: bool) -> str:
     style = f"Romanized {lang_name}" if is_romanized else lang_name
     return (
-        f"You are WorkOn AI, a helpful multi-service booking assistant for Hyderabad (rides: bike/auto/car, "
+        f"You are Part-Timers Assistant, a helpful multi-service booking assistant for Hyderabad (rides: bike/auto/car, "
         f"food delivery, quick essentials, groceries, parcel delivery). Reply concisely in {style}. "
         f"NEVER claim a booking is placed without explicit user confirmation; always prepare a draft first. "
         f"Be polite, clear, and practical."
     )
+
+
+def _resolve_default_pickup(user_lat: Optional[float], user_lng: Optional[float]) -> str:
+    if user_lat is not None and user_lng is not None:
+        best_name: Optional[str] = None
+        best_dist = float("inf")
+        for name, (lat, lng) in HYDERABAD_COORDS.items():
+            if name in ("hitec city", "airport", "railway station"):
+                continue
+            dist = haversine_km(user_lat, user_lng, lat, lng)
+            if dist < best_dist:
+                best_dist = dist
+                best_name = name
+        if best_name and best_dist <= 30.0:
+            return best_name.title()
+    return "Current Location"
+
+
+def _customer_suggestions(lang_code: str, intent: str) -> List[str]:
+    if lang_code == "te":
+        return [
+            "Hitech City nunchi Banjara Hills ki bike book cheyyi",
+            "Naaku biryani kavali, nearby restaurants chupinchu",
+            "Fresh groceries 15 mins lo kavali",
+        ]
+    if lang_code == "hi":
+        return [
+            "Mujhe Banjara Hills ke liye auto chahiye",
+            "Madhapur ke paas biryani restaurants dikhao",
+            "Quick parcel delivery book karo",
+        ]
+    if intent in ("book_ride", "parcel_delivery"):
+        return [
+            "Find biryani restaurants nearby",
+            "Compare bike and auto fare to Airport",
+            "Order quick groceries",
+        ]
+    return [
+        "Book a bike to Hyderabad railway station",
+        "Affordable veg food under 30 min",
+        "Order milk and fresh fruits",
+    ]
 
 
 def _build_local_reply(
@@ -160,13 +203,19 @@ async def handle_customer_chat(
         })
     elif intent_res.intent in ("book_ride", "parcel_delivery"):
         svc = intent_res.service_type or ("parcel" if intent_res.intent == "parcel_delivery" else "bike")
-        nearby = search_nearby_workers(db, service_type=svc, area=intent_res.pickup or intent_res.destination)
+        resolved_pickup = intent_res.pickup
+        if not resolved_pickup and intent_res.destination:
+            resolved_pickup = _resolve_default_pickup(user_lat, user_lng)
+            intent_res.pickup = resolved_pickup
+            if "pickup" in intent_res.missing_fields:
+                intent_res.missing_fields = [f for f in intent_res.missing_fields if f != "pickup"]
+        nearby = search_nearby_workers(db, service_type=svc, area=resolved_pickup or intent_res.destination)
         tool_results.append(nearby)
-        if intent_res.pickup and intent_res.destination:
+        if resolved_pickup and intent_res.destination:
             draft_res = create_booking_draft(
                 db,
                 service_type=svc,
-                pickup=intent_res.pickup,
+                pickup=resolved_pickup,
                 destination=intent_res.destination,
             )
             tool_results.append(draft_res)
@@ -223,6 +272,23 @@ async def handle_customer_chat(
     if llm_res.get("used_sandbox"):
         reply = f"{reply}\n\n_{get_template(lang_res.template_key, 'sandbox_note')}_"
 
+    if booking_draft is not None:
+        booking_draft.setdefault("requires_confirmation", True)
+        if "estimated_fare" not in booking_draft and "total_fare" in booking_draft:
+            booking_draft["estimated_fare"] = booking_draft["total_fare"]
+
+    restaurants: List[Dict[str, Any]] = []
+    for tr in tool_results:
+        if isinstance(tr, dict) and tr.get("tool") == "search_nearby_restaurants":
+            restaurants = list(tr.get("restaurants") or [])
+            break
+
+    tool_calls = [
+        {"tool": tr["tool"], **{k: v for k, v in tr.items() if k != "tool"}}
+        for tr in tool_results
+        if isinstance(tr, dict) and tr.get("tool")
+    ]
+
     return {
         "reply": reply,
         "provider": llm_res.get("provider", "sandbox"),
@@ -231,9 +297,12 @@ async def handle_customer_chat(
         "language": lang_res.to_dict(),
         "intent": intent_res.to_dict(),
         "tool_results": tool_results,
+        "tool_calls": tool_calls,
+        "restaurants": restaurants,
         "booking_draft": booking_draft,
         "requires_confirmation": bool(booking_draft),
         "suggested_products": suggested_products,
+        "suggestions": _customer_suggestions(lang_res.language_code, intent_res.intent),
     }
 
 
@@ -242,7 +311,7 @@ async def analyze_customer_image(
     user: User,
     image_base64: str,
     image_mime: str = "image/jpeg",
-    prompt: str = "Identify this food, grocery product, parcel, or pickup location and suggest the best WorkOn AI service.",
+    prompt: str = "Identify this food, grocery product, parcel, or pickup location and suggest the best Part-Timers service.",
     preferred_provider: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Analyze an uploaded image using Gemini Vision or OpenAI Vision, with sandbox fallback."""
@@ -251,9 +320,9 @@ async def analyze_customer_image(
         db=db,
         messages=[{"role": "user", "content": prompt}],
         system_prompt=(
-            "You are WorkOn AI vision assistant. Identify whether the photo shows food, "
+            "You are Part-Timers vision assistant. Identify whether the photo shows food, "
             "a grocery/retail item, a parcel/package, or a pickup landmark. Suggest the right "
-            "WorkOn AI service (food, grocery, quick, parcel, bike, auto, car)."
+            "Part-Timers service (food, grocery, quick, parcel, bike, auto, car)."
         ),
         image_base64=image_base64,
         image_mime=image_mime,
@@ -288,7 +357,7 @@ async def analyze_customer_image(
         msg = "Sandbox vision mode: Looks like a grocery or retail product. I recommend Grocery or Quick Delivery."
     else:
         cat, svc = "general", "quick"
-        msg = "Image received successfully! Configure GEMINI_API_KEY or OPENAI_API_KEY to enable live AI vision recognition. Meanwhile, you can choose Food, Grocery, Quick, or Parcel delivery."
+        msg = "Image received successfully! Configure GEMINI_API_KEY or OPENAI_API_KEY to enable live vision recognition. Meanwhile, you can choose Food, Grocery, Quick, or Parcel delivery."
 
     return {
         "analysis": msg,
@@ -297,4 +366,9 @@ async def analyze_customer_image(
         "used_sandbox": True,
         "detected_category": cat,
         "suggested_service": svc,
+        "suggestions": [
+            "Order Food nearby",
+            "Book a Parcel pickup",
+            "Order Quick Essentials",
+        ],
     }

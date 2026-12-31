@@ -16,8 +16,9 @@ import { Button, Card, Badge, Modal, Alert, Spinner, Toast } from '../../compone
 import { LiveMap } from '../../components/LiveMap';
 import { EmergencySOSButton, EmergencySOSModal } from '../../components/EmergencySOSModal';
 import { SERVICE_META } from '../../components/ServiceIcon';
-import { api } from '../../lib/api';
+import { api, IS_STATIC_DEMO } from '../../lib/api';
 import { useWebSocket } from '../../lib/ws';
+import { updateStaticBooking } from '../../lib/staticAssistant';
 import type { Booking, LatLng } from '../../types';
 import { CustomerHeader } from './CustomerHeader';
 import { formatINR } from './customerData';
@@ -69,12 +70,12 @@ export function TrackingPage() {
         setVehiclePos({ lat: data.worker_lat, lng: data.worker_lng });
       }
     } catch {
-      // Clear demo fallback so tracking screen remains testable
+      // Clear fallback so tracking screen remains testable
       setBooking({
         id: Number(bookingId) || 1,
-        booking_code: `WRK-${bookingId}`,
+        booking_code: `PT-${bookingId}`,
         customer_id: 1,
-        worker_name: 'Ravi Kumar (Demo Partner)',
+        worker_name: 'Raghu',
         worker_phone_masked: '+91 91••••••80',
         worker_rating: 4.9,
         worker_vehicle: 'Honda Activa 6G',
@@ -136,6 +137,12 @@ export function TrackingPage() {
     if (!booking) return;
     setPaying(true);
     try {
+      if (IS_STATIC_DEMO) {
+        updateStaticBooking(booking.id, { payment_status: 'paid' });
+        setBooking((prev) => (prev ? { ...prev, payment_status: 'paid' } : prev));
+        setToast('Payment completed.');
+        return;
+      }
       await api.post(
         '/api/payments/verify',
         { booking_id: booking.id, amount: booking.final_fare || booking.estimated_fare, method: booking.payment_method },
@@ -145,7 +152,7 @@ export function TrackingPage() {
       setToast('Payment completed (Razorpay Sandbox).');
     } catch {
       setBooking((prev) => (prev ? { ...prev, payment_status: 'paid' } : prev));
-      setToast('Payment marked completed (Demo).');
+      setToast('Payment marked completed.');
     } finally {
       setPaying(false);
     }
@@ -154,14 +161,16 @@ export function TrackingPage() {
   const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!booking) return;
-    try {
-      await api.post(
-        '/api/customer/reviews',
-        { booking_id: booking.id, rating, comment },
-        'customer'
-      );
-    } catch {
-      // still confirm UI state in demo
+    if (!IS_STATIC_DEMO) {
+      try {
+        await api.post(
+          '/api/customer/reviews',
+          { booking_id: booking.id, rating, comment },
+          'customer'
+        );
+      } catch {
+        // still confirm UI state
+      }
     }
     setReviewSubmitted(true);
     setToast('Thank you for rating your partner!');

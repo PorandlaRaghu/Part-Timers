@@ -15,24 +15,32 @@ import { Button, Card, Input, Alert, Badge } from '../../components/UI';
 import { ThemeToggle } from '../../components/ThemeToggle';
 import { PartTimersLogo } from '../../components/PartTimersLogo';
 import { useAuth } from '../../lib/auth';
+import { useSelectedLocation } from '../../lib/location';
 import { IS_STATIC_DEMO } from '../../lib/api';
 
 export function CustomerRegisterPage() {
   const navigate = useNavigate();
   const { register, loading } = useAuth('customer');
+  const {
+    location: sharedLocation,
+    landmarks,
+    detecting,
+    selectLandmark,
+    detectGPS,
+  } = useSelectedLocation();
 
   const [step, setStep] = useState<'details' | 'otp'>('details');
   const [fullName, setFullName] = useState('');
   const [mobile, setMobile] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [address, setAddress] = useState('');
-  const [lat, setLat] = useState<number | undefined>(17.4435);
-  const [lng, setLng] = useState<number | undefined>(78.3772);
+  const [address, setAddress] = useState(sharedLocation.name);
+  const [lat, setLat] = useState<number | undefined>(sharedLocation.lat);
+  const [lng, setLng] = useState<number | undefined>(sharedLocation.lng);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [otp, setOtp] = useState('');
   const [sandboxOtpHint, setSandboxOtpHint] = useState('123456');
-  const [locating, setLocating] = useState(false);
+  const [locationFeedback, setLocationFeedback] = useState<{ type: 'info' | 'warning'; text: string } | null>(null);
   const [sendingOtp, setSendingOtp] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,33 +50,20 @@ export function CustomerRegisterPage() {
     setPhotoPreview(URL.createObjectURL(file));
   };
 
-  const handleUseLocation = () => {
-    setLocating(true);
+  const handleUseLocation = async () => {
     setError(null);
-    if (!navigator.geolocation) {
-      setAddress('Hitech City, Hyderabad, Telangana (Demo GPS)');
-      setLat(17.4435);
-      setLng(78.3772);
-      setLocating(false);
-      return;
+    const res = await detectGPS();
+    setLat(res.location.lat);
+    setLng(res.location.lng);
+    if (res.ok) {
+      setAddress(res.location.name);
+      setLocationFeedback({ type: 'info', text: res.message });
+    } else {
+      if (!address.trim()) {
+        setAddress(res.location.name);
+      }
+      setLocationFeedback({ type: 'warning', text: res.message });
     }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLat(pos.coords.latitude);
-        setLng(pos.coords.longitude);
-        setAddress(
-          `GPS Pin (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}), Hyderabad`
-        );
-        setLocating(false);
-      },
-      () => {
-        setAddress('Madhapur, Hitech City, Hyderabad (Fallback GPS)');
-        setLat(17.4483);
-        setLng(78.3915);
-        setLocating(false);
-      },
-      { timeout: 6000 }
-    );
   };
 
   const handleContinue = async (e: React.FormEvent) => {
@@ -232,7 +227,7 @@ export function CustomerRegisterPage() {
                 required
               />
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Input
                   label="Delivery / Pickup Address"
                   placeholder="Flat 402, Madhapur, Hyderabad"
@@ -240,15 +235,47 @@ export function CustomerRegisterPage() {
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                 />
-                <button
-                  type="button"
-                  onClick={handleUseLocation}
-                  disabled={locating}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
-                >
-                  <LocateFixed className={`w-3.5 h-3.5 ${locating ? 'animate-spin' : ''}`} />
-                  {locating ? 'Detecting GPS location...' : 'Use Current Location'}
-                </button>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleUseLocation()}
+                    disabled={detecting}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+                  >
+                    <LocateFixed className={`w-3.5 h-3.5 ${detecting ? 'animate-spin' : ''}`} />
+                    {detecting ? 'Detecting GPS location...' : 'Use Current Location'}
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {landmarks.slice(0, 5).map((lm) => (
+                    <button
+                      key={lm.name}
+                      type="button"
+                      onClick={() => {
+                        setAddress(lm.name);
+                        setLat(lm.lat);
+                        setLng(lm.lng);
+                        selectLandmark(lm);
+                        setLocationFeedback(null);
+                      }}
+                      className={`text-[11px] px-2.5 py-1 rounded-full border transition-colors ${
+                        address === lm.name
+                          ? 'bg-slate-900 text-white border-slate-900 dark:bg-amber-400 dark:text-slate-950 dark:border-amber-400'
+                          : 'border-slate-200 dark:border-slate-700 hover:border-amber-400'
+                      }`}
+                    >
+                      {lm.area}
+                    </button>
+                  ))}
+                </div>
+                {locationFeedback && (
+                  <Alert
+                    variant={locationFeedback.type}
+                    onClose={() => setLocationFeedback(null)}
+                  >
+                    {locationFeedback.text}
+                  </Alert>
+                )}
               </div>
 
               <Button type="submit" fullWidth size="lg" loading={sendingOtp}>

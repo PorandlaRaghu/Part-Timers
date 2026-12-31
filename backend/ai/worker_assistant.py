@@ -1,4 +1,4 @@
-"""Worker AI Assistant for WorkOn AI.
+"""Partner Assistant for Part-Timers.
 
 Answers partner questions about:
 - Nearby orders / delivery jobs matching their categories
@@ -29,7 +29,7 @@ from ai.tools import (
 def _system_prompt(lang_name: str, is_romanized: bool) -> str:
     style = f"Romanized {lang_name}" if is_romanized else lang_name
     return (
-        f"You are WorkOn AI Partner Assistant for delivery and ride workers in Hyderabad. "
+        f"You are Part-Timers Partner Assistant for delivery and ride workers in Hyderabad. "
         f"Reply concisely and encouragingly in {style}. Only use the real DB tool data provided; "
         f"never invent earnings, orders, or incentive amounts."
     )
@@ -141,6 +141,12 @@ async def handle_worker_chat(
     if llm_res.get("used_sandbox"):
         reply = f"{reply}\n\n_{get_template(lang_res.template_key, 'sandbox_note')}_"
 
+    tool_calls = [
+        {"tool": tr["tool"], **{k: v for k, v in tr.items() if k != "tool"}}
+        for tr in tool_results
+        if isinstance(tr, dict) and tr.get("tool")
+    ]
+
     return {
         "reply": reply,
         "provider": llm_res.get("provider", "sandbox"),
@@ -149,4 +155,10 @@ async def handle_worker_chat(
         "language": lang_res.to_dict(),
         "intent": intent_res.to_dict(),
         "tool_results": tool_results,
+        "tool_calls": tool_calls,
+        "suggestions": [
+            "Which nearby order should I accept?",
+            "How many more orders for my ₹200 bonus?",
+            "Show my earnings today",
+        ],
     }

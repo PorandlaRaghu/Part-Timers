@@ -14,11 +14,18 @@ import {
   Leaf,
 } from 'lucide-react';
 import { Button, Card, Badge, Alert, EmptyState, Toast } from '../../components/UI';
-import { api } from '../../lib/api';
+import { api, IS_STATIC_DEMO } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { useSelectedLocation } from '../../lib/location';
 import type { MenuItem, Restaurant } from '../../types';
 import { CustomerHeader } from './CustomerHeader';
-import { FALLBACK_RESTAURANTS, formatINR, getRestaurantCostForTwo, resolveAssetUrl } from './customerData';
+import {
+  FALLBACK_RESTAURANTS,
+  formatINR,
+  getRestaurantCostForTwo,
+  haversineKm,
+  resolveAssetUrl,
+} from './customerData';
 
 const CATEGORIES = ['All', 'Biryani', 'Veg', 'Fast Delivery', 'South Indian', 'Chinese', 'Pizza'];
 
@@ -39,6 +46,7 @@ const FALLBACK_MENU: MenuItem[] = [
 export function FoodDeliveryPage() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth('customer');
+  const { location } = useSelectedLocation();
 
   const [restaurants, setRestaurants] = useState<Restaurant[]>(FALLBACK_RESTAURANTS);
   const [search, setSearch] = useState('');
@@ -63,23 +71,30 @@ export function FoodDeliveryPage() {
   }, []);
 
   const filteredRestaurants = useMemo(() => {
-    return restaurants.filter((r) => {
-      const q = search.trim().toLowerCase();
-      const matchesSearch =
-        !q ||
-        r.name.toLowerCase().includes(q) ||
-        r.cuisine.toLowerCase().includes(q) ||
-        (r.area || '').toLowerCase().includes(q);
-      if (!matchesSearch) return false;
-      if (category === 'All') return true;
-      if (category === 'Veg') return Boolean(r.is_veg);
-      if (category === 'Fast Delivery') return r.delivery_time_min <= 30;
-      return (
-        r.cuisine.toLowerCase().includes(category.toLowerCase()) ||
-        (r.tags || []).some((t) => t.toLowerCase().includes(category.toLowerCase()))
-      );
-    });
-  }, [restaurants, search, category]);
+    return restaurants
+      .map((r) => ({
+        ...r,
+        name: r.name.replace(/\s*\(Demo\)\s*/gi, '').trim(),
+        distance_km: Number(haversineKm(location, r).toFixed(1)),
+      }))
+      .filter((r) => {
+        const q = search.trim().toLowerCase();
+        const matchesSearch =
+          !q ||
+          r.name.toLowerCase().includes(q) ||
+          r.cuisine.toLowerCase().includes(q) ||
+          (r.area || '').toLowerCase().includes(q);
+        if (!matchesSearch) return false;
+        if (category === 'All') return true;
+        if (category === 'Veg') return Boolean(r.is_veg);
+        if (category === 'Fast Delivery') return r.delivery_time_min <= 30;
+        return (
+          r.cuisine.toLowerCase().includes(category.toLowerCase()) ||
+          (r.tags || []).some((t) => t.toLowerCase().includes(category.toLowerCase()))
+        );
+      })
+      .sort((a, b) => (a.distance_km ?? 99) - (b.distance_km ?? 99));
+  }, [restaurants, search, category, location]);
 
   const openRestaurant = async (r: Restaurant) => {
     setSelectedRestaurant(r);
@@ -151,7 +166,7 @@ export function FoodDeliveryPage() {
   };
 
   const handleCheckout = async () => {
-    if (!isAuthenticated) {
+    if (!IS_STATIC_DEMO && !isAuthenticated) {
       navigate('/customer/login');
       return;
     }
@@ -165,9 +180,9 @@ export function FoodDeliveryPage() {
         pickup_address: selectedRestaurant?.address || 'Banjara Hills, Hyderabad',
         pickup_lat: selectedRestaurant?.lat || 17.4225,
         pickup_lng: selectedRestaurant?.lng || 78.4426,
-        drop_address: 'Hitech City, Hyderabad',
-        drop_lat: 17.4435,
-        drop_lng: 78.3772,
+        drop_address: location.name,
+        drop_lat: location.lat,
+        drop_lng: location.lng,
         estimated_fare: total,
         discount_amount: discount,
         coupon_code: discount > 0 ? coupon.toUpperCase() : undefined,
@@ -313,7 +328,7 @@ export function FoodDeliveryPage() {
                           <Clock className="w-3.5 h-3.5 text-amber-500" />
                           {r.delivery_time_min} min
                         </span>
-                        <span>{r.open_hours || '11 AM - 11 PM'}</span>
+                        <span>{r.distance_km ? `${r.distance_km} km` : r.area || 'Nearby'}</span>
                         {getRestaurantCostForTwo(r) > 0 && (
                           <span className="font-semibold text-slate-700 dark:text-slate-300">
                             {formatINR(getRestaurantCostForTwo(r))} for 2

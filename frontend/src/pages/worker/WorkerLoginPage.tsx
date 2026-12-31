@@ -158,12 +158,12 @@ export function WorkerLoginPage() {
             {/* Demo hint */}
             <div className="mb-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-800 dark:text-emerald-200">
               <p className="font-bold">Demo Partner Credentials</p>
-              <p className="mt-0.5 font-mono">ravi@workon.ai / Worker@123</p>
+              <p className="mt-0.5 font-mono">raghu@workon.ai / Worker@123</p>
               <button
                 type="button"
                 onClick={() => {
                   setMode('password');
-                  setIdentifier('ravi@workon.ai');
+                  setIdentifier('raghu@workon.ai');
                   setPassword('Worker@123');
                 }}
                 className="mt-1.5 font-semibold text-emerald-700 underline hover:text-emerald-800 dark:text-emerald-300"
@@ -215,7 +215,7 @@ export function WorkerLoginPage() {
                       required
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder="ravi@workon.ai or 9123456780"
+                      placeholder="raghu@workon.ai or 9123456780"
                       className="pl-9"
                     />
                   </div>
@@ -264,7 +264,7 @@ export function WorkerLoginPage() {
                         required
                         value={mobile}
                         onChange={(e) => setMobile(e.target.value)}
-                        placeholder="ravi@workon.ai or 9123456780"
+                        placeholder="raghu@workon.ai or 9123456780"
                         className="pl-9"
                       />
                     </div>

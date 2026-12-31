@@ -1,4 +1,4 @@
-"""Multilingual language and script detection for WorkOn AI.
+"""Multilingual language and script detection for Part-Timers.
 
 Supports:
 - English (en)
@@ -63,7 +63,7 @@ _KANGLISH_STRONG = {
 # Localized response templates
 RESPONSE_TEMPLATES: Dict[str, Dict[str, str]] = {
     "en": {
-        "greeting": "Hi! I'm WorkOn AI. How can I help you today?",
+        "greeting": "Hi! I'm Part-Timers Assistant. How can I help you today?",
         "confirm_required": "Please confirm the booking details below before I place the order.",
         "missing_info": "To proceed, I need a bit more information: {fields}.",
         "sandbox_note": "Running in intelligent sandbox mode (no live LLM key configured).",
@@ -76,7 +76,7 @@ RESPONSE_TEMPLATES: Dict[str, Dict[str, str]] = {
         "permission_denied": "You do not have permission to access this information.",
     },
     "te": {
-        "greeting": "నమస్కారం! నేను WorkOn AI. మీకు ఈరోజు ఎలా సహాయం చేయగలను?",
+        "greeting": "నమస్కారం! నేను Part-Timers Assistant. మీకు ఈరోజు ఎలా సహాయం చేయగలను?",
         "confirm_required": "దయచేసి ఆర్డర్ చేయడానికి ముందు కింది బుకింగ్ వివరాలను నిర్ధారించండి.",
         "missing_info": "ముందుకు వెళ్లడానికి ఈ వివరాలు అవసరం: {fields}.",
         "sandbox_note": "ఇది ఇంటెలిజెంట్ శాండ్‌బాక్స్ మోడ్‌లో నడుస్తోంది (లైవ్ LLM కీ లేదు).",
@@ -89,7 +89,7 @@ RESPONSE_TEMPLATES: Dict[str, Dict[str, str]] = {
         "permission_denied": "ఈ సమాచారాన్ని చూడడానికి మీకు అనుమతి లేదు.",
     },
     "te-Latn": {
-        "greeting": "Namaskaram! Nenu WorkOn AI. Meeku ee roju ela help cheyagalanu?",
+        "greeting": "Namaskaram! Nenu Part-Timers Assistant. Meeku ee roju ela help cheyagalanu?",
         "confirm_required": "Dayachesi order place cheyyadaniki mundu ee booking details confirm cheyandi.",
         "missing_info": "Munduku velladaniki ee details kavali: {fields}.",
         "sandbox_note": "Idi intelligent sandbox mode lo nadustondi (live LLM key ledu).",
@@ -102,7 +102,7 @@ RESPONSE_TEMPLATES: Dict[str, Dict[str, str]] = {
         "permission_denied": "Ee information choodadaniki meeku permission ledu.",
     },
     "hi": {
-        "greeting": "नमस्ते! मैं WorkOn AI हूँ। आज मैं आपकी कैसे मदद कर सकता हूँ?",
+        "greeting": "नमस्ते! मैं Part-Timers Assistant हूँ। आज मैं आपकी कैसे मदद कर सकता हूँ?",
         "confirm_required": "कृपया ऑर्डर करने से पहले नीचे दिए गए बुकिंग विवरण की पुष्टि करें।",
         "missing_info": "आगे बढ़ने के लिए मुझे यह जानकारी चाहिए: {fields}।",
         "sandbox_note": "इंटेलिजेंट सैंडबॉक्स मोड में चल रहा है (लाइव LLM कुंजी कॉन्फ़िगर नहीं है)।",
@@ -115,7 +115,7 @@ RESPONSE_TEMPLATES: Dict[str, Dict[str, str]] = {
         "permission_denied": "आपको इस जानकारी को देखने की अनुमति नहीं है।",
     },
     "hi-Latn": {
-        "greeting": "Namaste! Main WorkOn AI hoon. Aaj main aapki kaise madad kar sakta hoon?",
+        "greeting": "Namaste! Main Part-Timers Assistant hoon. Aaj main aapki kaise madad kar sakta hoon?",
         "confirm_required": "Kripya order place karne se pehle neeche diye booking details confirm karein.",
         "missing_info": "Aage badhne ke liye mujhe yeh details chahiye: {fields}.",
         "sandbox_note": "Intelligent sandbox mode mein chal raha hai (live LLM key configured nahi hai).",
@@ -128,7 +128,7 @@ RESPONSE_TEMPLATES: Dict[str, Dict[str, str]] = {
         "permission_denied": "Aapko is information ka access nahi hai.",
     },
     "ta": {
-        "greeting": "வணக்கம்! நான் WorkOn AI. இன்று உங்களுக்கு எப்படி உதவ முடியும்?",
+        "greeting": "வணக்கம்! நான் Part-Timers Assistant. இன்று உங்களுக்கு எப்படி உதவ முடியும்?",
         "confirm_required": "ஆர்டர் செய்வதற்கு முன் கீழே உள்ள முன்பதிவு விவரங்களை உறுதிப்படுத்தவும்.",
         "missing_info": "தொடர இந்த விவரங்கள் தேவை: {fields}.",
         "sandbox_note": "இன்டெலிஜென்ட் சாண்ட்பாக்ஸ் பயன்முறையில் இயங்குகிறது.",
@@ -141,7 +141,7 @@ RESPONSE_TEMPLATES: Dict[str, Dict[str, str]] = {
         "permission_denied": "இந்த தகவலை அணுக உங்களுக்கு அனுமதி இல்லை.",
     },
     "kn": {
-        "greeting": "ನಮಸ್ಕಾರ! ನಾನು WorkOn AI. ಇಂದು ನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು?",
+        "greeting": "ನಮಸ್ಕಾರ! ನಾನು Part-Timers Assistant. ಇಂದು ನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು?",
         "confirm_required": "ಆರ್ಡರ್ ಮಾಡುವ ಮೊದಲು ದಯವಿಟ್ಟು ಕೆಳಗಿನ ಬುಕಿಂಗ್ ವಿವರಗಳನ್ನು ದೃಢೀಕರಿಸಿ.",
         "missing_info": "ಮುಂದುವರಿಯಲು ಈ ವಿವರಗಳು ಬೇಕಾಗುತ್ತವೆ: {fields}.",
         "sandbox_note": "ಇಂಟೆಲಿಜೆಂಟ್ ಸ್ಯಾಂಡ್‌ಬಾಕ್ಸ್ ಮೋಡ್‌ನಲ್ಲಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತಿದೆ.",

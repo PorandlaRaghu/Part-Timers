@@ -385,8 +385,10 @@ def create_booking_draft(
             "estimated_duration_min": fare["eta_min"],
             "base_fare": fare["base_fare"],
             "total_fare": fare["total_fare"],
+            "estimated_fare": fare["total_fare"],
+            "requires_confirmation": True,
             "payment_method": payment_method if payment_method in {"upi", "card", "wallet", "cod"} else "upi",
-            "notes": notes or "Created via WorkOn AI assistant",
+            "notes": notes or "Created via Part-Timers assistant",
         },
         "message": "Please review and explicitly confirm to place this booking.",
     }
@@ -444,7 +446,7 @@ def confirm_customer_booking(
         payment_method=payment_method if payment_method in {"upi", "card", "wallet", "cod"} else "upi",
         payment_status="pending",
         completion_otp=generate_otp(4),
-        notes=notes or "Confirmed via WorkOn AI assistant",
+        notes=notes or "Confirmed via Part-Timers assistant",
     )
     db.add(booking)
     customer.total_bookings = (customer.total_bookings or 0) + 1

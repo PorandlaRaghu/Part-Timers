@@ -16,11 +16,12 @@ import {
 import { Button, Card, Badge, Input, Alert } from '../../components/UI';
 import { LiveMap } from '../../components/LiveMap';
 import { ServiceIcon, SERVICE_META } from '../../components/ServiceIcon';
-import { api } from '../../lib/api';
+import { api, IS_STATIC_DEMO } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { useSelectedLocation } from '../../lib/location';
 import type { RouteEstimate, ServiceType } from '../../types';
 import { CustomerHeader } from './CustomerHeader';
-import { HYDERABAD_LANDMARKS, formatINR, haversineKm } from './customerData';
+import { formatINR, haversineKm } from './customerData';
 
 const VEHICLES: Array<{ type: ServiceType; label: string; seats: string; base: number; perKm: number; eta: number }> = [
   { type: 'bike', label: 'Bike Taxi', seats: '1 seat', base: 25, perKm: 8, eta: 3 },
@@ -36,29 +37,55 @@ const PAYMENT_METHODS = [
 ] as const;
 
 const NEARBY_DRIVERS = [
-  { id: 1, name: 'Ravi K. (Demo)', rating: 4.9, distance: '0.6 km away', vehicle: 'TS 09 AB 4321' },
-  { id: 2, name: 'Srinivas M. (Demo)', rating: 4.7, distance: '1.1 km away', vehicle: 'TS 07 CD 8820' },
-  { id: 3, name: 'Arjun V. (Demo)', rating: 4.8, distance: '1.4 km away', vehicle: 'TS 08 EF 1904' },
+  { id: 1, name: 'Raghu', rating: 4.9, distance: '0.6 km away', vehicle: 'TS 09 AB 4321' },
+  { id: 2, name: 'Srinivas M.', rating: 4.7, distance: '1.1 km away', vehicle: 'TS 07 CD 8820' },
+  { id: 3, name: 'Arjun V.', rating: 4.8, distance: '1.4 km away', vehicle: 'TS 08 EF 1904' },
 ];
 
 export function RideBookingPage() {
   const { vehicle } = useParams<{ vehicle: string }>();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth('customer');
+  const {
+    location: sharedLocation,
+    landmarks,
+    detecting,
+    gpsStatus,
+    selectLandmark,
+    detectGPS,
+  } = useSelectedLocation();
 
   const initialType: ServiceType =
     vehicle === 'car' || vehicle === 'auto' || vehicle === 'bike' ? vehicle : 'bike';
 
+  const defaultDrop = landmarks.find((l) => l.name !== sharedLocation.name) || landmarks[2] || landmarks[0];
+
   const [selectedVehicle, setSelectedVehicle] = useState<ServiceType>(initialType);
-  const [pickup, setPickup] = useState(HYDERABAD_LANDMARKS[0]);
-  const [drop, setDrop] = useState(HYDERABAD_LANDMARKS[2]);
-  const [pickupText, setPickupText] = useState(HYDERABAD_LANDMARKS[0].name);
-  const [dropText, setDropText] = useState(HYDERABAD_LANDMARKS[2].name);
+  const [pickup, setPickup] = useState({
+    name: sharedLocation.name,
+    area: sharedLocation.area,
+    lat: sharedLocation.lat,
+    lng: sharedLocation.lng,
+  });
+  const [drop, setDrop] = useState(defaultDrop);
+  const [pickupText, setPickupText] = useState(sharedLocation.name);
+  const [dropText, setDropText] = useState(defaultDrop.name);
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'wallet' | 'card' | 'cod'>('upi');
   const [estimate, setEstimate] = useState<RouteEstimate | null>(null);
   const [estimating, setEstimating] = useState(false);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [gpsNotice, setGpsNotice] = useState<{ type: 'success' | 'fallback'; text: string } | null>(null);
+
+  useEffect(() => {
+    setPickup({
+      name: sharedLocation.name,
+      area: sharedLocation.area,
+      lat: sharedLocation.lat,
+      lng: sharedLocation.lng,
+    });
+    setPickupText(sharedLocation.name);
+  }, [sharedLocation]);
 
   useEffect(() => {
     if (vehicle === 'car' || vehicle === 'auto' || vehicle === 'bike') {
@@ -67,7 +94,30 @@ export function RideBookingPage() {
   }, [vehicle]);
 
   useEffect(() => {
-    const fetchEstimate = async () => {
+    const computeLocalEstimate = (): RouteEstimate => {
+      const v = VEHICLES.find((x) => x.type === selectedVehicle) || VEHICLES[0];
+      const dist = Math.max(1.2, haversineKm(pickup, drop) * 1.25);
+      const dur = Math.max(6, Math.round(dist * (selectedVehicle === 'bike' ? 2.4 : 3.2)));
+      const fare = Math.round(v.base + dist * v.perKm);
+      return {
+        distance_km: Number(dist.toFixed(1)),
+        duration_min: dur,
+        base_fare: v.base,
+        distance_fare: Math.round(dist * v.perKm),
+        total_fare: fare,
+        mode: 'sandbox',
+        nearby_workers_count: 5,
+      };
+    };
+
+    if (IS_STATIC_DEMO) {
+      setEstimate(computeLocalEstimate());
+      setEstimating(false);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
       setEstimating(true);
       try {
         const res = await api.estimateFare({
@@ -79,54 +129,38 @@ export function RideBookingPage() {
           pickup_address: pickupText,
           drop_address: dropText,
         });
-        setEstimate(res);
+        if (!cancelled) setEstimate(res);
       } catch {
-        const v = VEHICLES.find((x) => x.type === selectedVehicle) || VEHICLES[0];
-        const dist = Math.max(1.2, haversineKm(pickup, drop) * 1.25);
-        const dur = Math.max(6, Math.round(dist * (selectedVehicle === 'bike' ? 2.4 : 3.2)));
-        const fare = Math.round(v.base + dist * v.perKm);
-        setEstimate({
-          distance_km: Number(dist.toFixed(1)),
-          duration_min: dur,
-          base_fare: v.base,
-          distance_fare: Math.round(dist * v.perKm),
-          total_fare: fare,
-          mode: 'sandbox',
-          nearby_workers_count: 5,
-        });
+        if (!cancelled) setEstimate(computeLocalEstimate());
       } finally {
-        setEstimating(false);
+        if (!cancelled) setEstimating(false);
       }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
     };
-    void fetchEstimate();
   }, [selectedVehicle, pickup, drop, pickupText, dropText]);
 
-  const handleUseGPS = () => {
-    if (!navigator.geolocation) {
-      setPickup(HYDERABAD_LANDMARKS[0]);
-      setPickupText(HYDERABAD_LANDMARKS[0].name);
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setPickup({
-          name: 'Current GPS Location',
-          area: 'Hyderabad',
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-        });
-        setPickupText('Current GPS Location, Hyderabad');
-      },
-      () => {
-        setPickup(HYDERABAD_LANDMARKS[0]);
-        setPickupText(HYDERABAD_LANDMARKS[0].name);
-      }
-    );
+  const handleUseGPS = async () => {
+    const res = await detectGPS();
+    setPickup({
+      name: res.location.name,
+      area: res.location.area,
+      lat: res.location.lat,
+      lng: res.location.lng,
+    });
+    setPickupText(res.location.name);
+    setGpsNotice({
+      type: res.ok ? 'success' : 'fallback',
+      text: res.message,
+    });
   };
 
   const handleConfirmBooking = async () => {
     setError(null);
-    if (!isAuthenticated) {
+    if (!IS_STATIC_DEMO && !isAuthenticated) {
       navigate('/customer/login');
       return;
     }
@@ -197,53 +231,149 @@ export function RideBookingPage() {
 
           {/* Route Inputs */}
           <Card className="space-y-4">
-            <Input
-              label="Pickup Location"
-              value={pickupText}
-              onChange={(e) => setPickupText(e.target.value)}
-              icon={<MapPin className="w-4 h-4 text-emerald-500" />}
-              rightElement={
-                <button
-                  type="button"
-                  onClick={handleUseGPS}
-                  className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10"
-                  title="Use GPS"
-                >
-                  <LocateFixed className="w-4 h-4" />
-                </button>
-              }
-            />
-
-            <Input
-              label="Destination"
-              value={dropText}
-              onChange={(e) => setDropText(e.target.value)}
-              icon={<Navigation className="w-4 h-4 text-rose-500" />}
-            />
-
-            {/* Quick Hyderabad Landmarks */}
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-2">
-                Quick Hyderabad Landmarks (Set Drop)
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {HYDERABAD_LANDMARKS.slice(0, 6).map((lm) => (
+            <div className="space-y-2">
+              <Input
+                label="Pickup Location"
+                value={pickupText}
+                onChange={(e) => setPickupText(e.target.value)}
+                icon={<MapPin className="w-4 h-4 text-emerald-500" />}
+                rightElement={
                   <button
-                    key={lm.name}
                     type="button"
-                    onClick={() => {
+                    onClick={() => void handleUseGPS()}
+                    disabled={detecting}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10"
+                    title="Detect GPS location"
+                  >
+                    <LocateFixed className={`w-4 h-4 ${detecting ? 'animate-spin' : ''}`} />
+                    <span className="hidden sm:inline">{detecting ? 'GPS...' : 'GPS'}</span>
+                  </button>
+                }
+              />
+
+              <div className="flex items-center gap-2">
+                <label className="text-[11px] font-semibold text-slate-500 shrink-0">
+                  Pickup Landmark:
+                </label>
+                <select
+                  value={landmarks.find((l) => l.name === pickup.name)?.name || ''}
+                  onChange={(e) => {
+                    const lm = landmarks.find((l) => l.name === e.target.value);
+                    if (lm) {
+                      setPickup(lm);
+                      setPickupText(lm.name);
+                      selectLandmark(lm);
+                      setGpsNotice(null);
+                    }
+                  }}
+                  aria-label="Select pickup landmark"
+                  className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-medium"
+                >
+                  {!landmarks.some((l) => l.name === pickup.name) && (
+                    <option value="">{pickup.name}</option>
+                  )}
+                  {landmarks.map((lm) => (
+                    <option key={`p-opt-${lm.name}`} value={lm.name}>
+                      {lm.area} — {lm.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {(gpsNotice || gpsStatus.type !== 'idle') && (
+              <Alert
+                variant={(gpsNotice?.type || gpsStatus.type) === 'success' ? 'success' : 'warning'}
+                onClose={() => setGpsNotice(null)}
+              >
+                {gpsNotice?.text || gpsStatus.message}
+              </Alert>
+            )}
+
+            <div className="space-y-2">
+              <Input
+                label="Destination"
+                value={dropText}
+                onChange={(e) => setDropText(e.target.value)}
+                icon={<Navigation className="w-4 h-4 text-rose-500" />}
+              />
+
+              <div className="flex items-center gap-2">
+                <label className="text-[11px] font-semibold text-slate-500 shrink-0">
+                  Drop Landmark:
+                </label>
+                <select
+                  value={landmarks.find((l) => l.name === drop.name)?.name || ''}
+                  onChange={(e) => {
+                    const lm = landmarks.find((l) => l.name === e.target.value);
+                    if (lm) {
                       setDrop(lm);
                       setDropText(lm.name);
-                    }}
-                    className={`text-[11px] px-2.5 py-1 rounded-full border transition-colors ${
-                      drop.name === lm.name
-                        ? 'bg-slate-900 text-white border-slate-900 dark:bg-amber-400 dark:text-slate-950 dark:border-amber-400'
-                        : 'border-slate-200 dark:border-slate-700 hover:border-amber-400'
-                    }`}
-                  >
-                    {lm.area}
-                  </button>
-                ))}
+                    }
+                  }}
+                  aria-label="Select drop landmark"
+                  className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-medium"
+                >
+                  {landmarks.map((lm) => (
+                    <option key={`d-opt-${lm.name}`} value={lm.name}>
+                      {lm.area} — {lm.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Quick Hyderabad Landmarks */}
+            <div className="space-y-2">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
+                  Quick Pickup Landmarks
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {landmarks.slice(0, 5).map((lm) => (
+                    <button
+                      key={`pick-${lm.name}`}
+                      type="button"
+                      onClick={() => {
+                        setPickup(lm);
+                        setPickupText(lm.name);
+                        selectLandmark(lm);
+                        setGpsNotice(null);
+                      }}
+                      className={`text-[11px] px-2.5 py-1 rounded-full border transition-colors ${
+                        pickup.name === lm.name
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'border-slate-200 dark:border-slate-700 hover:border-emerald-400'
+                      }`}
+                    >
+                      {lm.area}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
+                  Quick Drop Landmarks
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {landmarks.slice(0, 6).map((lm) => (
+                    <button
+                      key={`drop-${lm.name}`}
+                      type="button"
+                      onClick={() => {
+                        setDrop(lm);
+                        setDropText(lm.name);
+                      }}
+                      className={`text-[11px] px-2.5 py-1 rounded-full border transition-colors ${
+                        drop.name === lm.name
+                          ? 'bg-slate-900 text-white border-slate-900 dark:bg-amber-400 dark:text-slate-950 dark:border-amber-400'
+                          : 'border-slate-200 dark:border-slate-700 hover:border-amber-400'
+                      }`}
+                    >
+                      {lm.area}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           </Card>

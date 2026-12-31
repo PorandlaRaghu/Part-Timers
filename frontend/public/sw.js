@@ -1,5 +1,11 @@
-const CACHE_NAME = 'part-timers-app-v2';
-const APP_SHELL = ['/', '/customer', '/worker', '/manifest.webmanifest', '/favicon.svg'];
+const CACHE_NAME = 'part-timers-app-v3';
+const SCOPE = new URL(self.registration.scope).pathname.replace(/\/$/, '');
+const APP_SHELL = [
+  `${SCOPE}/`,
+  `${SCOPE}/index.html`,
+  `${SCOPE}/manifest.webmanifest`,
+  `${SCOPE}/favicon.svg`,
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -35,7 +41,16 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(request).then((cached) => cached || caches.match('/customer')))
+      .catch(() =>
+        caches
+          .match(request)
+          .then(
+            (cached) =>
+              cached ||
+              caches.match(`${SCOPE}/index.html`) ||
+              caches.match(`${SCOPE}/`)
+          )
+      )
   );
 });
 
@@ -51,15 +66,15 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title || 'Part-Timers', {
       body: payload.body || '',
-      icon: '/icons/icon-192.png',
-      badge: '/icons/icon-192.png',
-      data: payload.url || '/customer',
+      icon: `${SCOPE}/icons/icon-192.png`,
+      badge: `${SCOPE}/icons/icon-192.png`,
+      data: payload.url || `${SCOPE}/customer`,
     })
   );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = event.notification.data || '/customer';
+  const target = event.notification.data || `${SCOPE}/customer`;
   event.waitUntil(self.clients.openWindow(target));
 });

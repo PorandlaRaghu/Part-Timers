@@ -1,4 +1,4 @@
-"""Seed script populating clearly-labeled Hyderabad demo data for WorkOn AI."""
+"""Seed script populating clearly-labeled Hyderabad demo data for Part-Timers."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -71,9 +71,9 @@ def seed_database(db: Session) -> None:
         is_phone_verified=True,
     )
     worker_user_1 = User(
-        email="ravi@workon.ai",
+        email="raghu@workon.ai",
         phone="9123456780",
-        full_name="Ravi Kumar (Demo)",
+        full_name="Raghu",
         password_hash=hash_password("Worker@123"),
         role="worker",
         preferred_language="en",
@@ -177,10 +177,10 @@ def seed_database(db: Session) -> None:
         acceptance_rate=96.0,
         wallet_balance=2450.0,
         total_earnings=42680.0,
-        bank_account_holder="Ravi Kumar",
+        bank_account_holder="Raghu",
         bank_account_number="50100999881234",
         bank_ifsc="HDFC0001234",
-        upi_id="ravi.workon@upi",
+        upi_id="raghu.workon@upi",
         aadhaar_last4="4821",
         emergency_contact="9123400001",
     )
@@ -277,8 +277,8 @@ def seed_database(db: Session) -> None:
                 worker_id=worker1.id,
                 doc_type="aadhaar",
                 doc_number_masked="XXXX-XXXX-4821",
-                file_path="sandbox://ravi_aadhaar.pdf",
-                file_name="ravi_aadhaar_demo.pdf",
+                file_path="sandbox://raghu_aadhaar.pdf",
+                file_name="raghu_aadhaar.pdf",
                 status="approved",
                 reviewed_by_user_id=admin_user.id,
                 reviewed_at=now - timedelta(days=20),
@@ -287,8 +287,8 @@ def seed_database(db: Session) -> None:
                 worker_id=worker1.id,
                 doc_type="driving_license",
                 doc_number_masked="TS09-XXXX-1284",
-                file_path="sandbox://ravi_dl.pdf",
-                file_name="ravi_dl_demo.pdf",
+                file_path="sandbox://raghu_dl.pdf",
+                file_name="raghu_dl.pdf",
                 status="approved",
                 reviewed_by_user_id=admin_user.id,
                 reviewed_at=now - timedelta(days=20),
@@ -371,7 +371,7 @@ def seed_database(db: Session) -> None:
 
     # --- Restaurants & Menu Items ---
     r1 = Restaurant(
-        name="Paradise Biryani House (Demo)",
+        name="Paradise Biryani House",
         cuisine="Hyderabadi, Biryani, Kebabs",
         category="Biryani",
         area="Madhapur",
@@ -386,7 +386,7 @@ def seed_database(db: Session) -> None:
         offer_text="FLAT 20% OFF above ₹299",
     )
     r2 = Restaurant(
-        name="Chutneys South Spice (Demo)",
+        name="Chutneys South Spice",
         cuisine="South Indian, Tiffins, Pure Veg",
         category="South Indian",
         area="Jubilee Hills",
@@ -401,7 +401,7 @@ def seed_database(db: Session) -> None:
         offer_text="Free Filter Coffee on orders ₹249+",
     )
     r3 = Restaurant(
-        name="Bawarchi Express (Demo)",
+        name="Bawarchi Express",
         cuisine="Biryani, North Indian, Chinese",
         category="Biryani",
         area="Gachibowli",
@@ -416,7 +416,7 @@ def seed_database(db: Session) -> None:
         offer_text="Free Delivery with PARTTIMERS50",
     )
     r4 = Restaurant(
-        name="Green Bowl Healthy Kitchen (Demo)",
+        name="Green Bowl Healthy Kitchen",
         cuisine="Salads, Bowls, Pure Veg, Juice",
         category="Healthy",
         area="HITEC City",
@@ -673,7 +673,7 @@ def seed_database(db: Session) -> None:
     # --- Notifications ---
     db.add_all(
         [
-            Notification(user_id=customer_user.id, title="Welcome to WorkOn AI", message="Try our AI assistant in English, Telugu, or Hindi to book rides and order food!", category="system"),
+            Notification(user_id=customer_user.id, title="Welcome to Part-Timers", message="Try our assistant in English, Telugu, or Hindi to book rides and order food!", category="system"),
             Notification(user_id=worker_user_1.id, title="4 Orders to ₹200 Bonus!", message="You completed 6 orders today. Complete 4 more to unlock your ₹200 Silver Milestone bonus.", category="incentive"),
             Notification(user_id=admin_user.id, title="Pending Partner Verification", message="Suresh Babu (TS07GH8812) uploaded Aadhaar, DL & RC documents for review.", category="system"),
         ]
@@ -682,7 +682,7 @@ def seed_database(db: Session) -> None:
     # --- Platform Settings & AI Settings ---
     db.add_all(
         [
-            PlatformSetting(key="platform_name", value="WorkOn AI", description="Display name of the platform"),
+            PlatformSetting(key="platform_name", value="Part-Timers", description="Display name of the platform"),
             PlatformSetting(key="default_commission_percent", value="15", description="Default platform commission percentage"),
             PlatformSetting(key="support_phone", value="+91-40-4000-1234", description="24x7 support helpline (demo)"),
             PlatformSetting(key="support_email", value="support@workon.ai", description="Support contact email"),

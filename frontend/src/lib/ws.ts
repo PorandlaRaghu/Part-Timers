@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { API_BASE_URL } from './api';
+import { API_BASE_URL, IS_STATIC_DEMO } from './api';
 
 export function getWsBaseUrl(): string {
   const envUrl = import.meta.env.VITE_WS_URL as string | undefined;
@@ -32,7 +32,7 @@ export function useWebSocket<T = Record<string, unknown>>({
   }, [onMessage]);
 
   useEffect(() => {
-    if (!enabled || !path) {
+    if (IS_STATIC_DEMO || !enabled || !path) {
       setConnected(false);
       return;
     }
